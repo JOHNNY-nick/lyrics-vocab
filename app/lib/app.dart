@@ -180,10 +180,25 @@ class _RacineState extends ConsumerState<Racine> {
     if (mounted) setState(() => _onboardingFait = true);
   }
 
+  /// PWA jointe par le tunnel (iPhone) : l'adresse, donc le stockage du navigateur, change à
+  /// chaque démarrage du tunnel ; des artistes déjà choisis sur le serveur évitent l'accueil.
+  Future<void> _artistesDejaChoisis() async {
+    try {
+      if ((await ref.read(environnementProvider).api.artistesPreferes()).isNotEmpty) {
+        await _terminerOnboarding();
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final env = ref.watch(environnementProvider);
     final connexion = ref.watch(connexionProvider);
+    ref.listen(connexionProvider.select((c) => c.etat), (avant, etat) {
+      if (!env.mobile && !_onboardingFait && etat == EtatConnexion.enLigne && avant != etat) {
+        _artistesDejaChoisis();
+      }
+    });
     final violet = context.couleurs.violet;
     final fond = context.couleurs.fond;
     final enTeteViolet = !_onboardingFait || ref.watch(ongletProvider) == Onglets.revisions;
@@ -197,7 +212,7 @@ class _RacineState extends ConsumerState<Racine> {
       enfant = const Scaffold(body: SizedBox.shrink());
     } else if (!env.mobile && connexion.etat == EtatConnexion.pcInjoignable) {
       enfant = const _ServeurMuet();
-    } else if (env.mobile && connexion.etat == EtatConnexion.codeAccesRequis) {
+    } else if (connexion.etat == EtatConnexion.codeAccesRequis) {
       enfant = const CodeAccesScreen();
     } else if (!_onboardingFait) {
       enfant = OnboardingScreen(onTermine: _terminerOnboarding);

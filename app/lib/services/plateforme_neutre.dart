@@ -7,6 +7,9 @@ void rechargerPage() {}
 /// Origine de la page (vide hors du web).
 String originePage() => '';
 
+/// Code d'invitation passé dans l'adresse (#code=…) : sans objet hors du web.
+String? prendreCodeAdresse() => null;
+
 /// Ouvre un lien dans l'application adaptée (Deezer, YouTube) ou le navigateur.
 Future<bool> ouvrirLien(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 

@@ -123,13 +123,16 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
   /// Vérifie le serveur (PWA : écran « Le serveur ne répond pas », PWA-04).
   Future<bool> verifier() async {
     final sante = await _env.api.sante();
-    if (!mounted) return sante != null;
+    final codeRefuse = sante != null && await _env.api.codeRefuse();
+    if (!mounted) return sante != null && !codeRefuse;
     state = state.copyWith(
-      etat: sante == null ? EtatConnexion.pcInjoignable : EtatConnexion.enLigne,
+      etat: sante == null
+          ? EtatConnexion.pcInjoignable
+          : (codeRefuse ? EtatConnexion.codeAccesRequis : EtatConnexion.enLigne),
       versionServeur: sante?.version,
       apk: sante?.apk,
     );
-    return sante != null;
+    return sante != null && !codeRefuse;
   }
 
   /// Lance un cycle (mobile) ; [manuel] pour le bouton « Synchroniser maintenant ».

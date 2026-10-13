@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app.dart';
 import '../models/divers.dart';
 import '../providers/providers.dart';
 import '../services/local_cache.dart';
@@ -36,7 +37,12 @@ class _CodeAccesScreenState extends ConsumerState<CodeAccesScreen> {
       _erreur = null;
     });
     final env = ref.read(environnementProvider);
-    await env.cache?.fixerMeta(Meta.codeAcces, code);
+    final cache = env.cache;
+    if (cache != null) {
+      await cache.fixerMeta(Meta.codeAcces, code);
+    } else {
+      await ref.read(prefsProvider).ecrire(Meta.codeAcces, {'v': code}); // PWA (iPhone)
+    }
     await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
     if (!mounted) return;
     final etat = ref.read(connexionProvider).etat;

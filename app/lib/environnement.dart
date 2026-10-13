@@ -52,7 +52,16 @@ Future<Environnement> construireEnvironnement(Magasin prefs) async {
   if (!mobile) {
     // PWA servie par FastAPI sur la même origine que l'API (PWA-02).
     final adresse = adresseCompilee.isNotEmpty ? adresseCompilee : originePage();
-    final api = ApiClient(Dio(), () => adresse, fuseau: () => fuseau, appareilId: () => appareilId);
+    // iPhone par le tunnel : le code arrive de la page de lancement (#code=…), puis est gardé.
+    final codeAdresse = prendreCodeAdresse();
+    if (codeAdresse != null) await prefs.ecrire(Meta.codeAcces, {'v': codeAdresse});
+    final api = ApiClient(
+      Dio(),
+      () => adresse,
+      fuseau: () => fuseau,
+      appareilId: () => appareilId,
+      codeAcces: () => prefs.lire(Meta.codeAcces)?['v'] as String?,
+    );
     return Environnement(
       mobile: false,
       api: api,

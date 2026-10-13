@@ -9,6 +9,17 @@ void rechargerPage() => web.window.location.reload();
 
 String originePage() => web.window.location.origin;
 
+/// Code d'invitation transmis par la page de lancement iPhone (#code=…), puis retiré de
+/// l'adresse. Le fragment n'est jamais envoyé au serveur, donc jamais journalisé.
+String? prendreCodeAdresse() {
+  final fragment = web.window.location.hash;
+  final trouve = RegExp(r'^#code=([A-Za-z0-9-]{1,20})$').firstMatch(fragment);
+  if (trouve == null) return null;
+  final lieu = web.window.location;
+  web.window.history.replaceState(null, '', '${lieu.pathname}${lieu.search}');
+  return trouve.group(1)!.toUpperCase();
+}
+
 /// Ouvre un lien dans un nouvel onglet, directement dans le geste de l'utilisateur.
 Future<bool> ouvrirLien(String url) async {
   web.window.open(url, '_blank');

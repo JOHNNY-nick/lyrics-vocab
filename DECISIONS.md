@@ -179,6 +179,16 @@ Demande de l'utilisateur : une version complètement fonctionnelle, en s'autoris
 | Application | Écran « Code d'invitation » avant le choix des artistes quand le tunnel demande un code ; vérification du code limitée aux adresses `*.trycloudflare.com`. | Les appareils joints par Tailscale (propriétaire) ne voient rien de changé. |
 | Limites | trycloudflare n'offre aucune garantie de disponibilité ; l'adresse change à chaque redémarrage du PC (quelques secondes de recherche côté application). | Gratuit, sans nom de domaine. |
 
+## Amis sur iPhone : PWA par le tunnel (2026-10-13)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Application | Pas d'application iOS native : la PWA, déjà servie par le backend, est ouverte par le tunnel dans Safari et ajoutée à l'écran d'accueil. | Une application iOS demande un Mac, Xcode et un compte Apple ; aucun n'est disponible. |
+| Code d'invitation | La PWA envoie `X-Code-Acces` (gardé dans ses préférences) et affiche l'écran « Code d'invitation » quand le tunnel le demande, comme l'APK. | Sans code, toute l'API répondait 401 sur iPhone. |
+| Adresse | Page de lancement fixe (`iphone/index.html`, GitHub Pages sur la branche `adresse`) : lit `adresse.json`, garde le code dans son `localStorage`, ouvre `<tunnel>/#code=…` ; la PWA lit le code puis l'efface de l'adresse. | L'adresse du tunnel change à chaque démarrage, et avec elle l'origine : le stockage de la PWA repart de zéro. Le fragment `#` n'est pas envoyé au serveur, donc absent des journaux d'uvicorn. |
+| Accueil | La PWA saute le choix des artistes si le serveur en a déjà pour ce compte. | Sinon l'ami le referait à chaque nouvelle adresse du tunnel. |
+| Limites | Pas de mode hors ligne ni de notifications (PWA) ; dictée selon Safari. | Voir `Docs/GUIDE_IPHONE.md`. |
+
 ## Exigences [S] non réalisées (reportées en v2, REC-03)
 
 - NOT-09 : relance 3 heures après la notification.
