@@ -32,15 +32,21 @@ ACCES = {
 
 
 def liste(g: GestionUtilisateurs) -> None:
-    print(f"{'Utilisateur':<26} {'Accès':<22} {'Mots':>5} {'Révisions':>9}  Dernière activité")
+    print(
+        f"{'Utilisateur':<26} {'Accès':<22} {'Mots':>5} {'Révisions':>9}  Dernière activité"
+    )
     for u in g.liste():
         if not u.connecte:
             activite = "pas encore connecté"
         elif u.derniere_activite:
-            activite = datetime.fromisoformat(u.derniere_activite).strftime("%d/%m/%Y %H:%M")
+            activite = datetime.fromisoformat(u.derniere_activite).strftime(
+                "%d/%m/%Y %H:%M"
+            )
         else:
             activite = "—"
-        print(f"{u.nom:<26} {ACCES[u.acces]:<22} {u.mots:>5} {u.revisions:>9}  {activite}")
+        print(
+            f"{u.nom:<26} {ACCES[u.acces]:<22} {u.mots:>5} {u.revisions:>9}  {activite}"
+        )
 
 
 def retirer(g: GestionUtilisateurs, nom: str) -> None:
@@ -74,24 +80,37 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sous = parser.add_subparsers(dest="commande", required=True)
-    sous.add_parser("liste", help="tous les utilisateurs, leurs mots et leur dernière activité")
+    sous.add_parser(
+        "liste", help="tous les utilisateurs, leurs mots et leur dernière activité"
+    )
     for nom, aide in (
         ("inviter", "crée un code d'invitation (« --moi » pour toi)"),
         ("retirer", "bloque l'accès, garde les données"),
         ("supprimer", "bloque l'accès et efface la bibliothèque"),
     ):
         commande = sous.add_parser(nom, help=aide)
-        commande.add_argument("nom")
+        if nom == "inviter":
+            # « --moi » est une option : en argument libre, argparse le refusait.
+            commande.add_argument("nom", nargs="?")
+            commande.add_argument(
+                "--moi", action="store_true", help="code pour toi (ta bibliothèque)"
+            )
+        else:
+            commande.add_argument("nom")
         if nom == "supprimer":
-            commande.add_argument("--oui", action="store_true", help="sans confirmation")
+            commande.add_argument(
+                "--oui", action="store_true", help="sans confirmation"
+            )
     args = parser.parse_args()
     try:
         g = GestionUtilisateurs(obtenir_parametres())
         if args.commande == "liste":
             liste(g)
         elif args.commande == "inviter":
-            code = g.inviter(args.nom, proprietaire=args.nom == "--moi")
-            print(f"Code d'invitation pour {args.nom} : {code}")
+            if not args.moi and not args.nom:
+                parser.error("indique un prénom, ou --moi")
+            code = g.inviter(args.nom or "", proprietaire=args.moi)
+            print(f"Code d'invitation pour {'toi' if args.moi else args.nom} : {code}")
             print("Il reste valide jusqu'à « retirer » (pas d'expiration).")
         elif args.commande == "retirer":
             retirer(g, args.nom)
