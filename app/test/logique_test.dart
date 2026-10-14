@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lyrics_vocab/models/divers.dart';
 import 'package:lyrics_vocab/models/mot.dart';
 import 'package:lyrics_vocab/services/calendrier.dart';
+import 'package:lyrics_vocab/services/dictee_service.dart';
 import 'package:lyrics_vocab/services/extraction.dart';
 import 'package:lyrics_vocab/services/normalisation.dart';
 import 'package:lyrics_vocab/services/notifications_service.dart';
@@ -125,6 +126,17 @@ void main() {
       expect(const Artiste(nom: 'Taylor Swift').initiales, 'TS');
       expect(const Artiste(nom: 'Adele').initiales, 'A');
     });
+  });
+
+  test('dictée : chaque erreur Android a son message (plus « rien entendu » pour tout)', () {
+    expect(causeDictee(null), CauseDictee.rien);
+    expect(causeDictee('error_no_match'), CauseDictee.rien);
+    expect(causeDictee('error_permission'), CauseDictee.micro);
+    expect(causeDictee('error_network'), CauseDictee.reseau);
+    expect(causeDictee('error_language_unavailable'), CauseDictee.langue);
+    expect(causeDictee('error_busy'), CauseDictee.occupe);
+    expect(causeDictee('error_inconnue'), CauseDictee.service);
+    expect(erreursPassageres, contains('error_client'));
   });
 
   group("Notifications d'un mot au hasard", () {

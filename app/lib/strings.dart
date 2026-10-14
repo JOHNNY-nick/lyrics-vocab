@@ -114,8 +114,19 @@ class S {
   static const repondreAVoixHaute = 'Répondre à voix haute';
   static const arreterEcoute = "Arrêter l'écoute";
   static const ecouteEnCours = "Je t'écoute… parle en anglais.";
-  static const dicteeIndisponible = "Micro indisponible : autorise l'accès au micro, ou écris ta réponse.";
   static const dicteeRien = "Je n'ai rien entendu. Réessaie ou écris ta réponse.";
+  static const dicteeMicro =
+      "Micro refusé : autorise le micro pour Lyrics & Vocab (Paramètres → Applications → Autorisations), "
+      "et vérifie que la tuile « Accès au micro » est activée.";
+  static const dicteeReseau =
+      'La reconnaissance vocale a besoin d\'Internet. Vérifie ta connexion et réessaie.';
+  static const dicteeLangue =
+      "L'anglais n'est pas installé pour la reconnaissance vocale : Paramètres → Gestion globale → "
+      "Langue → Reconnaissance vocale (ou application Google → Voix), ajoute l'anglais.";
+  static const dicteeOccupe = 'Le micro est utilisé par une autre application. Ferme-la et réessaie.';
+  static const dicteeService =
+      "Reconnaissance vocale indisponible : vérifie que l'application Google est installée et à jour, "
+      "et qu'elle a accès au micro.";
   static const taReponseLabel = 'TA RÉPONSE';
   static const prochaineRevision = 'Prochaine révision';
   static String echecs(int n) => n > 1 ? 'Échecs' : 'Échec';

@@ -1469,15 +1469,39 @@ class BoutonDictee extends StatefulWidget {
   State<BoutonDictee> createState() => _BoutonDicteeState();
 }
 
-class _BoutonDicteeState extends State<BoutonDictee> {
+class _BoutonDicteeState extends State<BoutonDictee> with WidgetsBindingObserver {
   bool _ecoute = false;
   String _dernier = '';
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_ecoute) widget.service.arreter();
     super.dispose();
   }
+
+  /// Application en arrière-plan : le micro est rendu tout de suite aux autres applications.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState etat) {
+    if (_ecoute && (etat == AppLifecycleState.paused || etat == AppLifecycleState.hidden)) {
+      widget.service.arreter();
+    }
+  }
+
+  String _message(CauseDictee cause) => switch (cause) {
+    CauseDictee.rien => S.dicteeRien,
+    CauseDictee.micro => S.dicteeMicro,
+    CauseDictee.reseau => S.dicteeReseau,
+    CauseDictee.langue => S.dicteeLangue,
+    CauseDictee.occupe => S.dicteeOccupe,
+    CauseDictee.service => S.dicteeService,
+  };
 
   Future<void> _basculer() async {
     if (_ecoute) {
@@ -1485,7 +1509,8 @@ class _BoutonDicteeState extends State<BoutonDictee> {
       return;
     }
     if (!await widget.service.preparer()) {
-      if (mounted) afficherMessage(context, S.dicteeIndisponible);
+      final cause = widget.service.derniereCause;
+      if (mounted) afficherMessage(context, cause == CauseDictee.service ? S.dicteeService : S.dicteeMicro);
       return;
     }
     if (!mounted) return;
@@ -1505,7 +1530,7 @@ class _BoutonDicteeState extends State<BoutonDictee> {
         setState(() => _ecoute = false);
         final texte = _dernier.trim();
         if (texte.isEmpty) {
-          afficherMessage(context, S.dicteeRien);
+          afficherMessage(context, _message(widget.service.derniereCause), duree: const Duration(seconds: 8));
         } else {
           widget.surReponse(texte);
         }
