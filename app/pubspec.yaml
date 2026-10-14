@@ -3,7 +3,7 @@ description: "Lyrics & Vocab — apprends l'anglais avec tes chansons."
 publish_to: 'none'
 
 # versionName+versionCode : augmenter à chaque build de l'APK (AND-15).
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.9.2
