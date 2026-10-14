@@ -161,11 +161,53 @@ class S {
   static const sectionRevisions = 'RÉVISIONS';
   static const sectionRappels = 'NOTIFICATIONS';
   static const intervalleNotifications = 'Un mot au hasard';
-  static const sousTitreNotifications = 'Avec son explication ; la toucher ouvre sa fiche (PC et téléphone).';
   static const plageNotifications = 'Entre';
   static const etJusqua = 'et';
-  static String toutesLes(int minutes) =>
-      minutes < 60 ? 'Toutes les $minutes min' : 'Toutes les ${minutes ~/ 60} h';
+  static const configurer = 'Configurer';
+  static const enregistrer = 'Enregistrer';
+  static const configurerNotifications = 'Notifications';
+  static const texteNotifications =
+      'Un mot de ta bibliothèque tiré au hasard, avec sa traduction et son explication. '
+      'Touche la notification pour ouvrir sa fiche.';
+  static const recevoirNotifications = 'Recevoir un mot en notification';
+  static const uneNotificationToutesLes = 'Une notification toutes les';
+  static const moins = 'Moins';
+  static const plus = 'Plus';
+  static const plageToutLeJour = 'Même heure de début et de fin : toute la journée.';
+  static String notificationsParJour(int n) =>
+      n <= 1 ? 'Environ $n notification par jour' : 'Environ $n notifications par jour';
+
+  /// « 45 min », « 1 h », « 1 h 30 ».
+  static String duree(int minutes) {
+    if (minutes < 60) return '$minutes min';
+    final h = minutes ~/ 60, m = minutes % 60;
+    return m == 0 ? '$h h' : '$h h ${m.toString().padLeft(2, '0')}';
+  }
+
+  static String toutesLes(int minutes) => 'Toutes les ${duree(minutes)}';
+  static String resumeNotifications(int minutes, String debut, String fin) => minutes == 0
+      ? 'Désactivées'
+      : (debut == fin
+            ? '${toutesLes(minutes)}, toute la journée'
+            : '${toutesLes(minutes)}, de $debut à $fin');
+  static const surCeNavigateur = 'Sur ce navigateur';
+  static const navigateurActif = 'Ce navigateur reçoit les notifications.';
+  static const navigateurInactif = 'Ce navigateur ne reçoit pas encore les notifications.';
+  static const activerIci = 'Recevoir les notifications ici';
+  static const desactiverIci = 'Ne plus les recevoir ici';
+  static const navigateurRefuse = 'Notifications refusées : autorise-les dans les réglages du navigateur.';
+  static const navigateurIndisponible =
+      'Ce navigateur ne peut pas recevoir de notifications. Sur iPhone : ajoute l\'application à '
+      'l\'écran d\'accueil (iOS 16.4 ou plus récent) et ouvre-la depuis l\'icône.';
+  static const notificationsParLancement =
+      'Sur iPhone, les notifications s\'activent sur la page de démarrage de l\'application.';
+  static const activerSurCetAppareil = 'Activer sur cet appareil';
+  static const pushNonConfigure = 'Le PC ne propose pas encore les notifications web.';
+  static const pushRefuse = 'Les notifications n\'ont pas été autorisées.';
+  static const envoyerEssai = 'Envoyer une notification d\'essai';
+  static const essaiEnvoye = 'Notification envoyée.';
+  static const essaiSansMot =
+      'Rien à envoyer : ajoute d\'abord un mot traduit, ou active les notifications ici.';
   static const sectionSync = 'SYNCHRONISATION';
   static const sectionServeur = 'SERVEUR';
   static const sectionInformations = 'INFORMATIONS';
@@ -225,6 +267,13 @@ class S {
   static const aucuneErreur = 'Aucune erreur récente.';
   static const exporter = 'Exporter mes données';
   static const exportPret = 'Tes données sont copiées dans le presse-papiers (format JSON).';
+  static String exportPrepare(int mots) =>
+      mots <= 1 ? 'Export prêt : $mots mot.' : 'Export prêt : $mots mots.';
+  static const copier = 'Copier';
+  static String reponsesNonEnvoyees(int n) => n <= 1
+      ? '1 réponse pas encore reçue par le PC : nouvel envoi automatique.'
+      : '$n réponses pas encore reçues par le PC : nouvel envoi automatique.';
+  static const exportEchec = 'L\'export a échoué. Vérifie la connexion au PC et réessaie.';
   static const syncMobileConfirmation = 'Tu es sur les données mobiles. Synchroniser quand même ?';
   static const confirmer = 'Confirmer';
   static const enregistre = 'Enregistré.';

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/divers.dart';
+import '../models/json.dart';
 import '../models/mot.dart';
 import '../models/revision.dart';
 
@@ -21,6 +22,13 @@ const adresseCompilee = String.fromEnvironment('API_BASE_URL');
 const adresseDecouverte = String.fromEnvironment(
   'ADRESSE_DECOUVERTE',
   defaultValue: 'https://api.github.com/repos/JOHNNY-nick/lyrics-vocab/contents/adresse.json?ref=adresse',
+);
+
+/// Page de lancement (GitHub Pages, adresse fixe) : retrouve le tunnel et, sur iPhone, porte
+/// les notifications web.
+const adresseLanceur = String.fromEnvironment(
+  'ADRESSE_LANCEUR',
+  defaultValue: 'https://johnny-nick.github.io/lyrics-vocab/',
 );
 
 /// Le serveur demande un code d'invitation (accès par le tunnel).
@@ -304,6 +312,25 @@ class ApiClient {
 
   Future<PageChangements> pull(int since, {int limite = 200}) async => PageChangements.fromJson(
     _carte(await _requete('GET', '/sync/pull', parametres: {'since': since, 'limite': limite})),
+  );
+
+  /// Clé publique des notifications web, ou null si le PC ne les propose pas.
+  Future<String?> cleNotifications() async =>
+      _carte(await _requete('GET', '/notifications/cle'))['cle'] as String?;
+
+  /// Enregistre l'abonnement d'un navigateur (JSON de PushSubscription).
+  Future<void> abonnerNotifications(String abonnement) =>
+      _requete('POST', '/notifications/abonnements', corps: jsonDecode(abonnement));
+
+  Future<void> desabonnerNotifications(String endpoint) =>
+      _requete('POST', '/notifications/desabonnements', corps: {'endpoint': endpoint});
+
+  /// Envoie tout de suite une notification à ce navigateur ; nombre de notifications envoyées.
+  Future<int> essaiNotification(String? endpoint) async => lireEntier(
+    _carte(
+      await _requete('POST', '/notifications/essai', corps: endpoint == null ? null : {'endpoint': endpoint}),
+    )['envoyees'],
+    0,
   );
 
   Future<Map<String, dynamic>> quotas() async => _carte(await _requete('GET', '/quotas'));

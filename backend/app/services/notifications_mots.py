@@ -21,7 +21,9 @@ from app.models import Mot
 from app.services import reglages
 from app.services.enrichissement import Services
 
-INTERVALLES_MIN = (0, 30, 60, 120, 180, 240, 360)  # 0 : désactivé
+# Intervalle en minutes : 0 (désactivé) ou de 15 min à 24 h.
+INTERVALLE_MIN = 15
+INTERVALLE_MAX = 1440
 ORIGINE = date(2000, 1, 1)
 MULTIPLICATEUR = 2654435761
 LONGUEUR_TEXTE_MAX = 180
@@ -48,13 +50,23 @@ def cle(creneau: datetime) -> int:
     return (creneau.date() - ORIGINE).days * 1440 + creneau.hour * 60 + creneau.minute
 
 
+def melange(c: int) -> int:
+    """(c × MULTIPLICATEUR) mod 2³², calculé en deux moitiés de 16 bits : le code Dart fait le
+    même calcul sans dépasser 2⁵³ (les entiers du web sont des nombres à virgule)."""
+    haut, bas = MULTIPLICATEUR >> 16, MULTIPLICATEUR & 0xFFFF
+    return (((c * haut) % 2**16) * 2**16 + c * bas) % 2**32
+
+
 def indice_mot(cle_creneau: int, intervalle: int, nombre: int) -> int:
-    """Mot du créneau ; jamais le même que celui du créneau précédent."""
+    """Mot du créneau ; jamais le même que celui du créneau précédent.
+
+    L'indice vient des bits de poids fort du mélange : les bits de poids faible suivent la
+    parité de la clé (multiple de l'intervalle), ce qui ne tirait qu'une partie des mots."""
     if nombre <= 1:
         return 0
 
     def brut(c: int) -> int:
-        return ((c * MULTIPLICATEUR) % 2**32) % nombre
+        return (melange(c) * nombre) >> 32
 
     i = brut(cle_creneau)
     return (i + 1) % nombre if i == brut(cle_creneau - intervalle) else i

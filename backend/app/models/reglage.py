@@ -23,7 +23,7 @@ class Reglage(SynchroMixin, Base):
         CheckConstraint("mots_par_session BETWEEN 5 AND 100", name="ck_reglage_mots_session"),
         CheckConstraint("mode_revision IN ('rappel','melange')", name="ck_reglage_mode"),
         CheckConstraint(
-            "intervalle_notifications_min IN (0,30,60,120,180,240,360)",
+            "intervalle_notifications_min = 0 OR intervalle_notifications_min BETWEEN 15 AND 1440",
             name="ck_reglage_intervalle_notifications",
         ),
     )

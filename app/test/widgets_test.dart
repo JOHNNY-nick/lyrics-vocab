@@ -1,5 +1,6 @@
 // Tests d'interface (41.6, PWA-T08, QUAL-02).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -8,14 +9,20 @@ import 'package:lyrics_vocab/app.dart';
 import 'package:lyrics_vocab/models/divers.dart';
 import 'package:lyrics_vocab/models/extrait.dart';
 import 'package:lyrics_vocab/models/mot.dart';
+import 'package:lyrics_vocab/models/revision.dart';
 import 'package:lyrics_vocab/providers/providers.dart';
+import 'package:lyrics_vocab/providers/session.dart';
 import 'package:lyrics_vocab/services/connectivite_service.dart';
+import 'package:lyrics_vocab/services/depot_api.dart';
 import 'package:lyrics_vocab/services/depot_local.dart';
 import 'package:lyrics_vocab/services/dictee_service.dart';
 import 'package:lyrics_vocab/services/local_cache.dart';
 import 'package:lyrics_vocab/services/notifications_service.dart';
 import 'package:lyrics_vocab/services/prononciation_service.dart';
+import 'package:lyrics_vocab/services/sm2.dart';
 import 'package:lyrics_vocab/strings.dart';
+import 'package:lyrics_vocab/theme/jetons.dart';
+import 'package:lyrics_vocab/theme/theme.dart';
 import 'package:lyrics_vocab/widgets/composants.dart';
 
 import 'outils.dart';
@@ -347,6 +354,121 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     handle.dispose();
     await arreter(tester);
+  });
+
+  testWidgets('saisie : Espace n\'est pas avalé par un raccourci de l\'écran (révisions du jour)', (
+    tester,
+  ) async {
+    var raccourci = 0;
+    final controleur = TextEditingController();
+    addTearDown(controleur.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: construireTheme(Couleurs.clair, Brightness.light),
+        home: Shortcuts(
+          shortcuts: {const SingleActivator(LogicalKeyboardKey.space): VoidCallbackIntent(() => raccourci++)},
+          child: Scaffold(
+            body: ChampMot(controleur: controleur, aide: S.taReponse, multiligne: true, autofocus: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(raccourci, 0); // la touche va au champ, pas à « Révéler »
+  });
+
+  testWidgets('notifications : « Configurer » ouvre la fenêtre, intervalle au choix enregistré', (
+    tester,
+  ) async {
+    final banc = await preparerBanc();
+    await lancer(tester, banc);
+    await tester.tap(find.text(S.navReglages).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.resumeNotifications(120, '09:00', '21:00')), findsOneWidget);
+    await tester.ensureVisible(find.text(S.configurer));
+    await tester.tap(find.text(S.configurer));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.uneNotificationToutesLes), findsOneWidget);
+    await tester.tap(find.text(S.duree(30)).last);
+    await tester.pump();
+    final plus = find.byWidgetPredicate((w) => w is BoutonIcone && w.libelle == S.plus);
+    await tester.tap(plus);
+    await tester.tap(plus);
+    await tester.tap(plus);
+    await tester.pump();
+    expect(find.text('45 min'), findsOneWidget);
+    await tester.ensureVisible(find.text(S.enregistrer));
+    await tester.tap(find.text(S.enregistrer));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(banc.cache.reglages().intervalleNotificationsMin, 45);
+    expect(find.text(S.resumeNotifications(45, '09:00', '21:00')), findsOneWidget);
+    await arreter(tester);
+  });
+
+  testWidgets('révisions (PWA) : une réponse non reçue par le PC est renvoyée, comptée une fois', (
+    tester,
+  ) async {
+    final opIds = <String>[];
+    final serveur = FauxServeur((r, c) {
+      if (r.path.endsWith('/reponse')) {
+        opIds.add(c!['op_id'] as String);
+        return (
+          200,
+          {
+            'statut': 'applique',
+            'prochaine_date': '2026-10-20',
+            'intervalle_jours': 1,
+            'facilite': 2.5,
+            'repetitions': 1,
+            'niveau': 'en_cours',
+          },
+        );
+      }
+      return (200, santeOk());
+    });
+    final api = apiDeTest(serveur);
+    final env = Environnement(
+      mobile: false,
+      api: api,
+      depot: DepotApi(api),
+      connectivite: ConnectiviteNeutre(),
+      notifications: NotificationsNeutres(),
+    );
+    final conteneur = ProviderContainer(overrides: [environnementProvider.overrideWithValue(env)]);
+    addTearDown(conteneur.dispose);
+    final session = conteneur.read(sessionRevisionProvider.notifier);
+    Future<void> attendre() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+    }
+
+    final carte = RevisionDue(
+      id: 'r1',
+      motId: 'm1',
+      mode: 'rappel',
+      datePrevue: DateTime(2026, 10, 14),
+      terme: 'vibe',
+    );
+    await session.demarrer([carte]);
+    session
+      ..reveler()
+      ..repondre(Notes.savais);
+    serveur.coupe = true; // PC injoignable au moment de l'envoi
+    session.envoyerMaintenant(); // page masquée : envoi sans attendre les 5 s
+    await attendre();
+    expect(conteneur.read(sessionRevisionProvider).nonEnvoyees, 1);
+    serveur.coupe = false;
+    await tester.pump(delaiNouvelEnvoi);
+    await attendre();
+    expect(conteneur.read(sessionRevisionProvider).nonEnvoyees, 0);
+    expect(opIds, hasLength(1));
+    final essais = serveur.requetes.where((r) => r.path.endsWith('/reponse')).toList();
+    expect(essais, hasLength(2)); // un échec, un succès
+    expect(essais.map((r) => (r.data as Map)['op_id']).toSet(), hasLength(1)); // même identifiant
   });
 
   test('réglages par défaut', () => expect(const Reglages().motsParSession, 20));

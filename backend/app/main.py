@@ -27,8 +27,8 @@ from app.core.locataires import Locataire, Locataires
 from app.core.logging import configurer_journaux, journaliser
 from app.core.middleware import CorrelationMiddleware, LimiteDebitMiddleware, TailleCorpsMiddleware
 from app.core.resilience import Disjoncteur
-from app.routers import admin, artistes, mots, revisions, sante, sync
-from app.services import exercices_prets, notifications_mots, reglages
+from app.routers import admin, artistes, mots, notifications, revisions, sante, sync
+from app.services import exercices_prets, notifications_mots, push_web, reglages
 from app.services.deepl_client import DeeplClient
 from app.services.deezer_client import DeezerClient
 from app.services.enrichissement import GestionnaireEnrichissement, Services
@@ -193,6 +193,7 @@ def creer_app(
         )
         locataires = Locataires(parametres, principal, demarrer_taches, asyncio.get_running_loop())
         app.state.locataires = locataires
+        app.state.push = push_web.PushWeb(parametres.vapid_fichier, parametres.vapid_contact, http)
         if locataires.actif:
             await asyncio.to_thread(locataires.migrer_tous)
         journaliser(
@@ -212,6 +213,9 @@ def creer_app(
             await asyncio.to_thread(locataires.tous)
             notifications = asyncio.create_task(notifications_mots.boucle(conteneur))
             connexions = asyncio.create_task(_enregistrer_connexions(locataires))
+            envois_push = asyncio.create_task(
+                push_web.boucle(app.state.push, locataires, parametres.fuseau_pc)
+            )
         try:
             yield
         finally:
@@ -219,6 +223,7 @@ def creer_app(
                 preparation.cancel()
                 notifications.cancel()
                 connexions.cancel()
+                envois_push.cancel()
             app.state.locataires.connexions.enregistrer()
             for locataire in app.state.locataires.tous():
                 await locataire.gestionnaire.arreter()
@@ -240,6 +245,7 @@ def creer_app(
         revisions.routeur,
         artistes.routeur,
         sync.routeur,
+        notifications.routeur,
         admin.routeur,
     ):
         app.include_router(routeur)

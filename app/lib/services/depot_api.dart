@@ -2,6 +2,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../models/divers.dart';
+import '../models/extrait.dart';
 import '../models/mot.dart';
 import '../models/revision.dart';
 import 'api_client.dart';
@@ -54,7 +55,7 @@ class DepotApi implements DepotDonnees {
   Future<void> repondre(RevisionDue revision, ReponseCarte reponse) async {
     await api.repondre(
       revision.id,
-      opId: _uuid.v4(),
+      opId: reponse.opId ?? _uuid.v4(),
       qualite: reponse.qualite,
       verdict: reponse.verdict,
       reponse: reponse.reponse,
@@ -93,19 +94,37 @@ class DepotApi implements DepotDonnees {
   @override
   Future<void> enregistrerReglages(Reglages reglages) => api.enregistrerReglages(reglages);
 
+  /// Tout par la synchronisation (pages de 200, hors limite de débit) : une requête par mot
+  /// dépassait les 60 requêtes par minute du serveur dès une soixantaine de mots.
   @override
   Future<Map<String, dynamic>> exporter() async {
-    final mots = <Map<String, dynamic>>[];
-    var page = 1;
+    final mots = <String, Mot>{};
+    final extraits = <String, Extrait>{};
+    var curseur = 0;
     while (true) {
-      final resultat = await api.listerMots(page: page, taille: 200);
-      for (final resume in resultat.items) {
-        final detail = await api.obtenirMot(resume.id);
-        mots.add({...detail.toJson(), 'extraits': detail.extraits.map((e) => e.toJson()).toList()});
+      final page = await api.pull(curseur);
+      for (final ligne in page.changements['mots'] ?? const <Map<String, dynamic>>[]) {
+        final mot = Mot.fromJson(ligne);
+        mot.deletedAt == null ? mots[mot.id] = mot : mots.remove(mot.id);
       }
-      if (!resultat.aSuite) break;
-      page++;
+      for (final ligne in page.changements['extraits'] ?? const <Map<String, dynamic>>[]) {
+        final extrait = Extrait.fromJson(ligne);
+        extrait.deletedAt == null ? extraits[extrait.id] = extrait : extraits.remove(extrait.id);
+      }
+      curseur = page.curseur;
+      if (!page.aSuite) break;
     }
-    return {'mots': mots, 'exporte_le': DateTime.now().toUtc().toIso8601String()};
+    final parMot = <String, List<Extrait>>{};
+    for (final e in extraits.values) {
+      (parMot[e.motId] ??= []).add(e);
+    }
+    final liste = mots.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return {
+      'mots': [
+        for (final m in liste)
+          {...m.toJson(), 'extraits': (parMot[m.id] ?? const <Extrait>[]).map((e) => e.toJson()).toList()},
+      ],
+      'exporte_le': DateTime.now().toUtc().toIso8601String(),
+    };
   }
 }

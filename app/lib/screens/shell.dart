@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/divers.dart';
 import '../providers/providers.dart';
+import '../providers/session.dart';
 import '../strings.dart';
 import '../theme/jetons.dart';
 import '../widgets/composants.dart';
@@ -80,6 +81,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState etat) {
     final env = ref.read(environnementProvider);
+    if (etat == AppLifecycleState.hidden || etat == AppLifecycleState.paused) {
+      // Page web masquée ou fermée : la réponse en attente (5 s pour « Annuler ») part tout de
+      // suite, sinon elle serait perdue avec la page.
+      ref.read(sessionRevisionProvider.notifier).envoyerMaintenant();
+    }
     if (etat == AppLifecycleState.resumed) {
       unawaited(ref.read(connexionProvider.notifier).synchroniser()); // SYN-07 : reprise
       if (env.cache != null) {

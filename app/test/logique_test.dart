@@ -149,7 +149,14 @@ void main() {
 
     test('même tirage que le PC (notifications_mots.py)', () {
       expect(cleCreneau(DateTime(2026, 10, 13, 9)), 14086620);
-      expect(indiceMot(14086620, 120, 9), 6);
+      expect(indiceMot(14086620, 120, 9), 8);
+      // Calcul exact en 32 bits, sans dépasser 2^53 (entiers du web).
+      for (final c in [0, 1, 14086620, 16777215, 99999989]) {
+        expect(
+          melange(c),
+          ((BigInt.from(c) * BigInt.from(multiplicateurTirage)) % BigInt.from(0x100000000)).toInt(),
+        );
+      }
       expect(indiceMot(123, 60, 1), 0);
     });
 
@@ -187,13 +194,45 @@ void main() {
       );
     });
 
-    test('toutes les 30 min : 60 notifications au plus', () {
+    test('toutes les 15 min, toute la journée : 3 jours programmés', () {
       final rappels = planifierRappels(
-        maintenantLocal: DateTime(2026, 10, 13, 6),
-        reglages: const Reglages(intervalleNotificationsMin: 30),
+        maintenantLocal: DateTime(2026, 10, 13, 0, 0),
+        reglages: const Reglages(
+          intervalleNotificationsMin: 15,
+          notificationsDebut: '00:00',
+          notificationsFin: '00:00',
+        ),
         mots: mots,
       );
-      expect(rappels.length, notificationsMax);
+      expect(rappels.length, 4 * 24 * 3 - 1); // minuit pile est déjà passé
+      expect(rappels.length, lessThanOrEqualTo(notificationsMax));
+    });
+
+    test('intervalle libre : 45 min', () {
+      final rappels = planifierRappels(
+        maintenantLocal: DateTime(2026, 10, 13, 8),
+        reglages: const Reglages(intervalleNotificationsMin: 45),
+        mots: mots,
+      );
+      expect(rappels.take(3).map((r) => r.quand), [
+        DateTime(2026, 10, 13, 9),
+        DateTime(2026, 10, 13, 9, 45),
+        DateTime(2026, 10, 13, 10, 30),
+      ]);
+    });
+
+    test('tous les mots finissent par sortir (ancien tirage : la moitié au plus)', () {
+      for (final nombre in [2, 8, 10, 12]) {
+        for (final intervalle in [15, 30, 60, 120]) {
+          final tires = <int>{};
+          for (var j = 0; j < 30; j++) {
+            for (final t in creneauxDuJour(DateTime(2026, 10, 1 + j), '09:00', '21:00', intervalle)) {
+              tires.add(indiceMot(cleCreneau(t), intervalle, nombre));
+            }
+          }
+          expect(tires.length, nombre, reason: '$nombre mots, toutes les $intervalle min');
+        }
+      }
     });
 
     test('réglages : intervalle et plage lus et écrits', () {

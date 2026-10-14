@@ -196,8 +196,12 @@ final fileActionsProvider = StateNotifierProvider<FileActionsNotifier, EtatFile>
 
 /// Signale une écriture : rafraîchit les listes et le compteur d'actions en attente.
 void signalerEcriture(Ref ref) {
-  ref.read(versionDonneesProvider.notifier).state++;
-  ref.read(fileActionsProvider.notifier).actualiser();
+  // Les deux lectures d'abord : le changement de version invalide les fournisseurs qui la
+  // suivent (mots, réglages), dont souvent l'appelant, et son « ref » ne lit plus rien ensuite.
+  final version = ref.read(versionDonneesProvider.notifier);
+  final file = ref.read(fileActionsProvider.notifier);
+  version.state++;
+  file.actualiser();
 }
 
 /// Même chose depuis un widget.
@@ -347,8 +351,14 @@ final motDetailProvider = StreamProvider.autoDispose.family<EtatFiche, String>((
       return;
     }
     await Future<void>.delayed(env.mobile ? delaiPollingMobile : delaiPollingWeb);
-    if (env.mobile) await env.sync?.synchroniser();
-    mot = await depot.obtenirMot(id);
+    try {
+      if (env.mobile) await env.sync?.synchroniser();
+      mot = await depot.obtenirMot(id);
+    } on Exception {
+      // Coupure passagère (réseau, PC) : la fiche déjà affichée reste, nouvel essai au tour
+      // suivant ; le délai de 90 s borne l'attente.
+      continue;
+    }
     yield EtatFiche(mot);
   }
 });
@@ -378,16 +388,19 @@ class ReglagesNotifier extends StateNotifier<AsyncValue<Reglages>> {
   /// Enregistrement immédiat (US-07) ; le web écrit par l'API, le mobile en local puis file.
   Future<void> modifier(Reglages nouveaux) async {
     final precedents = state.valueOrNull;
+    final env = ref.read(environnementProvider);
     state = AsyncValue.data(nouveaux);
     try {
-      await ref.read(depotProvider).enregistrerReglages(nouveaux);
-      signalerEcriture(ref);
-      final env = ref.read(environnementProvider);
+      await env.depot.enregistrerReglages(nouveaux);
+      // Avant signalerEcriture : elle reconstruit ce fournisseur (versionDonneesProvider), et
+      // « ref » n'est plus utilisable ensuite ; la reprogrammation des notifications était
+      // alors perdue.
       if (env.cache != null) await env.notifications.reprogrammer(env.cache!);
     } catch (e) {
-      if (precedents != null) state = AsyncValue.data(precedents);
+      if (mounted && precedents != null) state = AsyncValue.data(precedents);
       rethrow;
     }
+    if (mounted) signalerEcriture(ref);
   }
 }
 

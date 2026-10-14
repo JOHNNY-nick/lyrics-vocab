@@ -364,8 +364,12 @@ def test_reglages(client):
     assert client.put("/api/reglages", json=toutes_les_30).status_code == 204
     relu = client.get("/api/reglages").json()
     assert (relu["intervalle_notifications_min"], relu["notifications_debut"]) == (30, "08:30")
-    mauvais = {**corps, "intervalle_notifications_min": 45}
-    assert client.put("/api/reglages", json=mauvais).status_code == 422
+    # Intervalle libre de 15 min à 24 h (0 : désactivé).
+    for minutes, statut in ((45, 204), (15, 204), (1440, 204), (0, 204), (10, 422), (1441, 422)):
+        reponse = client.put(
+            "/api/reglages", json={**corps, "intervalle_notifications_min": minutes}
+        )
+        assert reponse.status_code == statut, minutes
 
 
 def test_quotas_et_journaux(client):

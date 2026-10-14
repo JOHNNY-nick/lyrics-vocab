@@ -263,20 +263,22 @@ class ChampRecherche extends StatelessWidget {
                 height: Tailles.zoneTactileMin,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: TextField(
-                    controller: controleur,
-                    focusNode: focus,
-                    onChanged: onChanged,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textCapitalization: TextCapitalization.none,
-                    style: Textes.corps.copyWith(color: c.encre),
-                    cursorColor: c.violet,
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      hintText: aide,
-                      hintStyle: Textes.corps.copyWith(color: c.texteSecondaire),
+                  child: _SaisieProtegee(
+                    child: TextField(
+                      controller: controleur,
+                      focusNode: focus,
+                      onChanged: onChanged,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.none,
+                      style: Textes.corps.copyWith(color: c.encre),
+                      cursorColor: c.violet,
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        border: InputBorder.none,
+                        hintText: aide,
+                        hintStyle: Textes.corps.copyWith(color: c.texteSecondaire),
+                      ),
                     ),
                   ),
                 ),
@@ -302,6 +304,22 @@ class ChampRecherche extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rend Espace au champ de saisie : sans cela, un raccourci Espace posé plus haut
+/// (révéler la carte, activer un élément cliquable) l'avale avant le navigateur.
+class _SaisieProtegee extends StatelessWidget {
+  const _SaisieProtegee({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Shortcuts(
+    shortcuts: const {
+      SingleActivator(LogicalKeyboardKey.space): DoNothingAndStopPropagationTextIntent(),
+      SingleActivator(LogicalKeyboardKey.space, shift: true): DoNothingAndStopPropagationTextIntent(),
+    },
+    child: child,
+  );
 }
 
 /// Champ du mot (43.9) : hauteur 60, compteur dès 80 caractères, erreur sous le champ.
@@ -371,26 +389,28 @@ class _ChampMotState extends State<ChampMot> {
               constraints: const BoxConstraints(minHeight: Tailles.zoneTactileMin),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TextField(
-                  controller: widget.controleur,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.none,
-                  minLines: 1,
-                  maxLines: widget.multiligne ? 4 : 1,
-                  textInputAction: widget.multiligne ? TextInputAction.newline : TextInputAction.done,
-                  inputFormatters: [LengthLimitingTextInputFormatter(widget.max + 20)],
-                  onSubmitted: widget.onSubmitted,
-                  onChanged: widget.onChanged,
-                  style: Textes.saisie.copyWith(color: c.encre),
-                  cursorColor: c.violet,
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    border: InputBorder.none,
-                    hintText: widget.aide,
-                    hintStyle: Textes.saisie.copyWith(color: c.texteSecondaire),
+                child: _SaisieProtegee(
+                  child: TextField(
+                    controller: widget.controleur,
+                    focusNode: _focus,
+                    autofocus: widget.autofocus,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.none,
+                    minLines: 1,
+                    maxLines: widget.multiligne ? 4 : 1,
+                    textInputAction: widget.multiligne ? TextInputAction.newline : TextInputAction.done,
+                    inputFormatters: [LengthLimitingTextInputFormatter(widget.max + 20)],
+                    onSubmitted: widget.onSubmitted,
+                    onChanged: widget.onChanged,
+                    style: Textes.saisie.copyWith(color: c.encre),
+                    cursorColor: c.violet,
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      hintText: widget.aide,
+                      hintStyle: Textes.saisie.copyWith(color: c.texteSecondaire),
+                    ),
                   ),
                 ),
               ),

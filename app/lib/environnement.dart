@@ -1,4 +1,5 @@
 // Construction de l'environnement selon la plateforme (CLI-07, CLI-08, FLU-07).
+import 'dart:async';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -52,9 +53,10 @@ Future<Environnement> construireEnvironnement(Magasin prefs) async {
   if (!mobile) {
     // PWA servie par FastAPI sur la même origine que l'API (PWA-02).
     final adresse = adresseCompilee.isNotEmpty ? adresseCompilee : originePage();
-    // iPhone par le tunnel : le code arrive de la page de lancement (#code=…), puis est gardé.
-    final codeAdresse = prendreCodeAdresse();
-    if (codeAdresse != null) await prefs.ecrire(Meta.codeAcces, {'v': codeAdresse});
+    // iPhone par le tunnel : le code arrive de la page de lancement (#code=…), puis est gardé ;
+    // l'abonnement aux notifications de cette page aussi (&abo=…).
+    final parametres = prendreParametresAdresse();
+    if (parametres.code != null) await prefs.ecrire(Meta.codeAcces, {'v': parametres.code});
     final api = ApiClient(
       Dio(),
       () => adresse,
@@ -62,6 +64,17 @@ Future<Environnement> construireEnvironnement(Magasin prefs) async {
       appareilId: () => appareilId,
       codeAcces: () => prefs.lire(Meta.codeAcces)?['v'] as String?,
     );
+    // Abonnement aux notifications renvoyé à chaque ouverture : le PC le garde à jour (une
+    // base perdue ou un abonnement renouvelé par le navigateur se rattrapent seuls).
+    unawaited(() async {
+      final abonnement = parametres.abonnement ?? await abonnementPushNavigateur();
+      if (abonnement == null) return;
+      try {
+        await api.abonnerNotifications(abonnement);
+      } catch (_) {
+        // PC injoignable ou notifications web non configurées : nouvel essai à la prochaine ouverture
+      }
+    }());
     return Environnement(
       mobile: false,
       api: api,

@@ -370,6 +370,7 @@ class Tailles {
   static const double iconeRecherche = 20;
   static const double avatar = 92;
   static const double avatarReglages = 48;
+  static const double fenetreMax = 480; // fenêtres de réglage (notifications)
   static const double anneau = 4;
   static const double coche = 30;
   static const double cocheIcone = 16;

@@ -4,7 +4,7 @@ from datetime import time
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.schemas.communs import Heure
 
@@ -14,7 +14,16 @@ MAX_RAPPELS_SUP = 2
 Frequence = Literal[
     "quotidien", "tous_les_2_jours", "tous_les_3_jours", "hebdomadaire", "desactive"
 ]
-Intervalle = Literal[0, 30, 60, 120, 180, 240, 360]
+
+
+def _intervalle_valide(minutes: int) -> int:
+    if minutes != 0 and not 15 <= minutes <= 1440:
+        raise ValueError("L'intervalle va de 15 minutes à 24 heures (0 : désactivé).")
+    return minutes
+
+
+# Minutes entre deux notifications : 0 (désactivées) ou de 15 min à 24 h.
+Intervalle = Annotated[int, AfterValidator(_intervalle_valide)]
 HeureTexte = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 
 

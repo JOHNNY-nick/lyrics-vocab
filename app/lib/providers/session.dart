@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../models/revision.dart';
 import '../services/api_client.dart';
@@ -12,6 +13,11 @@ import '../services/sm2.dart';
 import 'providers.dart';
 
 const delaiAnnulation = Duration(seconds: 5);
+
+/// PWA : une réponse dont l'envoi a échoué (réseau, PC) est renvoyée toutes les 15 s,
+/// pendant 10 minutes au plus.
+const delaiNouvelEnvoi = Duration(seconds: 15);
+const envoisMax = 40;
 const frequenceProduction = 3;
 
 enum PhaseExercice { aucun, chargement, saisie, evaluation, verdict, indisponible }
@@ -30,6 +36,7 @@ class EtatSession {
     this.exercice,
     this.verdict,
     this.messageIA,
+    this.nonEnvoyees = 0,
   });
 
   final List<RevisionDue> file;
@@ -46,6 +53,9 @@ class EtatSession {
   final Verdict? verdict;
   final String? messageIA;
 
+  /// Réponses pas encore reçues par le PC (PWA), renvoyées automatiquement.
+  final int nonEnvoyees;
+
   bool get demarree => file.isNotEmpty;
   RevisionDue? get carte => index < file.length ? file[index] : null;
 
@@ -61,6 +71,7 @@ class EtatSession {
     Object? exercice = _absent,
     Object? verdict = _absent,
     Object? messageIA = _absent,
+    int? nonEnvoyees,
   }) => EtatSession(
     file: file ?? this.file,
     index: index ?? this.index,
@@ -73,6 +84,7 @@ class EtatSession {
     exercice: identical(exercice, _absent) ? this.exercice : exercice as Exercice?,
     verdict: identical(verdict, _absent) ? this.verdict : verdict as Verdict?,
     messageIA: identical(messageIA, _absent) ? this.messageIA : messageIA as String?,
+    nonEnvoyees: nonEnvoyees ?? this.nonEnvoyees,
   );
 }
 
@@ -90,6 +102,11 @@ class SessionNotifier extends StateNotifier<EtatSession> {
   final Ref ref;
   Timer? _minuterie;
   _ReponseEnAttente? _attente;
+  static const _uuid = Uuid();
+
+  /// Réponses dont l'envoi a échoué, avec le nombre d'essais déjà faits.
+  final _aRenvoyer = <(_ReponseEnAttente, int)>[];
+  Timer? _renvoi;
 
   /// Session d'exercices : chaque mot traduit passe par l'exercice de production (US-06).
   bool _exercices = false;
@@ -172,7 +189,7 @@ class SessionNotifier extends StateNotifier<EtatSession> {
   /// Réponse en mode rappel : « Je ne savais pas » (1), « Je savais » (4), « Facile » (5).
   void repondre(int qualite) {
     if (!state.revele || state.carte == null) return; // MAQ-06
-    _enregistrer(ReponseCarte(qualite: qualite), qualite >= noteReussiteMin);
+    _enregistrer(ReponseCarte(qualite: qualite, opId: _uuid.v4()), qualite >= noteReussiteMin);
   }
 
   Future<void> evaluer(String reponse) async {
@@ -198,7 +215,7 @@ class SessionNotifier extends StateNotifier<EtatSession> {
     final verdict = state.verdict;
     if (verdict == null) return;
     _enregistrer(
-      ReponseCarte(verdict: verdict.verdict, reponse: reponse),
+      ReponseCarte(verdict: verdict.verdict, reponse: reponse, opId: _uuid.v4()),
       Notes.verdicts[verdict.verdict]! >= noteReussiteMin,
     );
   }
@@ -215,6 +232,7 @@ class SessionNotifier extends StateNotifier<EtatSession> {
       revises: state.revises + 1,
       reussites: state.reussites + (reussite ? 1 : 0),
       termine: suivant >= state.file.length,
+      nonEnvoyees: _aRenvoyer.length,
     );
     _minuterie = Timer(delaiAnnulation, _envoyerAttente);
     unawaited(_preparerCarte());
@@ -226,7 +244,14 @@ class SessionNotifier extends StateNotifier<EtatSession> {
     if (attente == null) return;
     _minuterie?.cancel();
     _attente = null;
-    state = attente.etatAvant.copyWith(enAttente: false);
+    state = attente.etatAvant.copyWith(enAttente: false, nonEnvoyees: _aRenvoyer.length);
+  }
+
+  /// Envoie tout de suite la réponse en attente et retente celles qui ont échoué (l'application
+  /// passe en arrière-plan : la page web peut être fermée avant la fin des 5 s).
+  void envoyerMaintenant() {
+    _envoyerAttente();
+    _renvoyer();
   }
 
   void _envoyerAttente() {
@@ -235,18 +260,45 @@ class SessionNotifier extends StateNotifier<EtatSession> {
     _attente = null;
     if (attente == null) return;
     if (mounted) state = state.copyWith(enAttente: false);
-    unawaited(
-      _depot
-          .repondre(attente.carte, attente.reponse)
-          .then((_) {
-            signalerEcriture(ref);
-            final env = ref.read(environnementProvider);
-            if (env.cache != null) {
-              unawaited(env.notifications.reprogrammer(env.cache!, inclureAujourdhui: false));
-            }
-          })
-          .catchError((Object _) {}),
-    );
+    unawaited(_envoyer(attente, 0));
+  }
+
+  Future<void> _envoyer(_ReponseEnAttente attente, int essais) async {
+    try {
+      await _depot.repondre(attente.carte, attente.reponse);
+    } on Exception catch (e) {
+      // Réseau ou PC indisponible : la réponse est gardée et renvoyée (même identifiant, le PC
+      // ne la compte qu'une fois). Une autre erreur (révision déjà faite, mot supprimé) est
+      // définitive.
+      if ((e is ReseauException || e is ServeurIndisponibleException) && essais + 1 < envoisMax) {
+        _aRenvoyer.add((attente, essais + 1));
+        _renvoi ??= Timer(delaiNouvelEnvoi, _renvoyer);
+      }
+      _signalerNonEnvoyees();
+      return;
+    }
+    _signalerNonEnvoyees();
+    signalerEcriture(ref);
+    final env = ref.read(environnementProvider);
+    if (env.cache != null) {
+      unawaited(env.notifications.reprogrammer(env.cache!, inclureAujourdhui: false));
+    }
+  }
+
+  void _renvoyer() {
+    _renvoi?.cancel();
+    _renvoi = null;
+    final liste = List.of(_aRenvoyer);
+    _aRenvoyer.clear();
+    for (final (attente, essais) in liste) {
+      unawaited(_envoyer(attente, essais));
+    }
+  }
+
+  void _signalerNonEnvoyees() {
+    if (mounted && state.nonEnvoyees != _aRenvoyer.length) {
+      state = state.copyWith(nonEnvoyees: _aRenvoyer.length);
+    }
   }
 
   /// Retire un mot supprimé pendant la session (REV-18).
@@ -263,13 +315,14 @@ class SessionNotifier extends StateNotifier<EtatSession> {
   /// Termine la session : la réponse en attente est envoyée.
   void terminer() {
     _envoyerAttente();
-    state = const EtatSession();
+    state = EtatSession(nonEnvoyees: _aRenvoyer.length);
     ref.invalidate(revisionsDuesProvider);
   }
 
   @override
   void dispose() {
     _envoyerAttente();
+    _renvoi?.cancel();
     super.dispose();
   }
 }

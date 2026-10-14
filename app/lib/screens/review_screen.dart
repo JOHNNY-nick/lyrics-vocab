@@ -372,14 +372,18 @@ class _SessionState extends ConsumerState<_Session> {
             ],
           );
 
+    // En exercice de production, aucun raccourci : sinon Espace et 1/2 sont avalés
+    // avant d'atteindre le champ de saisie.
     return Shortcuts(
-      shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.space): _Reveler(),
-        SingleActivator(LogicalKeyboardKey.digit1): _Repondre(Notes.neSavaisPas),
-        SingleActivator(LogicalKeyboardKey.digit2): _Repondre(Notes.savais),
-        SingleActivator(LogicalKeyboardKey.numpad1): _Repondre(Notes.neSavaisPas),
-        SingleActivator(LogicalKeyboardKey.numpad2): _Repondre(Notes.savais),
-      },
+      shortcuts: production
+          ? const <ShortcutActivator, Intent>{}
+          : const {
+              SingleActivator(LogicalKeyboardKey.space): _Reveler(),
+              SingleActivator(LogicalKeyboardKey.digit1): _Repondre(Notes.neSavaisPas),
+              SingleActivator(LogicalKeyboardKey.digit2): _Repondre(Notes.savais),
+              SingleActivator(LogicalKeyboardKey.numpad1): _Repondre(Notes.neSavaisPas),
+              SingleActivator(LogicalKeyboardKey.numpad2): _Repondre(Notes.savais),
+            },
       child: Actions(
         actions: {
           _Reveler: CallbackAction<_Reveler>(
@@ -426,6 +430,10 @@ class _SessionState extends ConsumerState<_Session> {
                       else
                         contenu,
                       reponses,
+                      if (session.nonEnvoyees > 0) ...[
+                        const SizedBox(height: Espaces.e12),
+                        _AvisNonEnvoyees(nombre: session.nonEnvoyees),
+                      ],
                       const SizedBox(height: Espaces.e32 * 3),
                     ],
                   ),
@@ -702,6 +710,10 @@ class _Recapitulatif extends ConsumerWidget {
                 ),
               ],
             ),
+            if (session.nonEnvoyees > 0) ...[
+              const SizedBox(height: Espaces.e12),
+              _AvisNonEnvoyees(nombre: session.nonEnvoyees),
+            ],
             const SizedBox(height: Espaces.e20),
             if (restants > 0) ...[
               BoutonPrincipal(
@@ -720,6 +732,25 @@ class _Recapitulatif extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Réponses que le PC n'a pas encore reçues (PWA) : renvoyées toutes seules.
+class _AvisNonEnvoyees extends StatelessWidget {
+  const _AvisNonEnvoyees({required this.nombre});
+  final int nombre;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.couleurs;
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        S.reponsesNonEnvoyees(nombre),
+        textAlign: TextAlign.center,
+        style: Textes.legende.copyWith(color: c.texteSecondaire),
       ),
     );
   }

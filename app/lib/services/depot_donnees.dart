@@ -5,10 +5,14 @@ import '../models/revision.dart';
 
 /// Réponse donnée à une carte de révision.
 class ReponseCarte {
-  const ReponseCarte({this.qualite, this.verdict, this.reponse});
+  const ReponseCarte({this.qualite, this.verdict, this.reponse, this.opId});
   final int? qualite;
   final String? verdict;
   final String? reponse;
+
+  /// Identifiant d'envoi gardé d'un essai à l'autre (PWA) : le serveur ne compte la réponse
+  /// qu'une fois même si un premier envoi est arrivé sans que l'accusé revienne.
+  final String? opId;
 }
 
 /// Interface commune : DepotApi (PWA) et DepotLocal (Android).

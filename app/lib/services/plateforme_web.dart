@@ -1,23 +1,121 @@
-// Implémentation web : rechargement de la PWA après une mise à jour (PWA-07).
+// Implémentation web : rechargement de la PWA après une mise à jour (PWA-07), notifications
+// web (Web Push), synthèse et reconnaissance vocales du navigateur.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
+
+import 'etat_push.dart';
 
 void rechargerPage() => web.window.location.reload();
 
 String originePage() => web.window.location.origin;
 
-/// Code d'invitation transmis par la page de lancement iPhone (#code=…), puis retiré de
-/// l'adresse. Le fragment n'est jamais envoyé au serveur, donc jamais journalisé.
-String? prendreCodeAdresse() {
+/// Code d'invitation et abonnement aux notifications transmis par la page de lancement
+/// iPhone (#code=…&abo=…), puis retirés de l'adresse. Le fragment n'est jamais envoyé au
+/// serveur, donc jamais journalisé.
+({String? code, String? abonnement}) prendreParametresAdresse() {
   final fragment = web.window.location.hash;
-  final trouve = RegExp(r'^#code=([A-Za-z0-9-]{1,20})$').firstMatch(fragment);
-  if (trouve == null) return null;
+  if (!fragment.startsWith('#code=')) return (code: null, abonnement: null);
+  final valeurs = Uri.splitQueryString(fragment.substring(1));
+  final code = valeurs['code'];
+  String? abonnement;
+  try {
+    final brut = valeurs['abo'];
+    if (brut != null && brut.length < 4000) {
+      abonnement = utf8.decode(base64Url.decode(base64Url.normalize(brut)));
+    }
+  } on FormatException {
+    abonnement = null;
+  }
   final lieu = web.window.location;
   web.window.history.replaceState(null, '', '${lieu.pathname}${lieu.search}');
-  return trouve.group(1)!.toUpperCase();
+  return (
+    code: code != null && RegExp(r'^[A-Za-z0-9-]{1,20}$').hasMatch(code) ? code.toUpperCase() : null,
+    abonnement: abonnement,
+  );
+}
+
+/// Vrai si la page est servie par le tunnel Cloudflare (adresse qui change à chaque
+/// démarrage du PC) : les notifications passent alors par la page de lancement.
+bool pageParTunnel() => web.window.location.hostname.endsWith('.trycloudflare.com');
+
+/// Ouvre la page de lancement, qui propose d'activer les notifications sur cet appareil.
+void ouvrirPageLancement(String adresse) => web.window.location.href = '$adresse#notifications';
+
+// --- Notifications web (Web Push) ------------------------------------------------------------
+
+/// Service worker des notifications, dans son propre dossier : il ne remplace pas celui de
+/// Flutter, enregistré à la racine.
+const _portee = 'notifications/';
+
+bool _pushPossible() =>
+    web.window.isSecureContext &&
+    web.window.navigator.hasProperty('serviceWorker'.toJS).toDart &&
+    web.window.hasProperty('PushManager'.toJS).toDart &&
+    web.window.hasProperty('Notification'.toJS).toDart;
+
+Future<web.PushSubscription?> _abonnementActuel() async {
+  final inscription = await web.window.navigator.serviceWorker.getRegistration(_portee).toDart;
+  if (inscription == null) return null;
+  return inscription.pushManager.getSubscription().toDart;
+}
+
+String _json(JSObject objet) =>
+    (globalContext['JSON'] as JSObject).callMethod<JSString>('stringify'.toJS, objet).toDart;
+
+Future<EtatPush> etatPushNavigateur() async {
+  if (!_pushPossible()) return EtatPush.indisponible;
+  if (web.Notification.permission == 'denied') return EtatPush.refuse;
+  try {
+    return await _abonnementActuel() == null ? EtatPush.inactif : EtatPush.actif;
+  } catch (_) {
+    return EtatPush.indisponible;
+  }
+}
+
+/// Abonnement de ce navigateur (JSON de PushSubscription), ou null.
+Future<String?> abonnementPushNavigateur() async {
+  if (!_pushPossible()) return null;
+  try {
+    final abonnement = await _abonnementActuel();
+    return abonnement == null ? null : _json(abonnement.toJSON());
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Demande l'autorisation puis abonne ce navigateur ; renvoie l'abonnement (JSON) ou null.
+/// À appeler directement dans le geste de l'utilisateur : Safari refuse la demande
+/// d'autorisation après une attente.
+Future<String?> abonnerPushNavigateur(String clePublique) async {
+  if (!_pushPossible()) return null;
+  final demande = web.Notification.requestPermission(); // avant toute attente
+  if ((await demande.toDart).toDart != 'granted') return null;
+  final inscription = await web.window.navigator.serviceWorker
+      .register('${_portee}sw.js'.toJS, web.RegistrationOptions(scope: _portee))
+      .toDart;
+  for (var i = 0; inscription.active == null && i < 50; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  if (inscription.active == null) return null;
+  final cle = Uint8List.fromList(base64Url.decode(base64Url.normalize(clePublique)));
+  final abonnement = await inscription.pushManager
+      .subscribe(web.PushSubscriptionOptionsInit(userVisibleOnly: true, applicationServerKey: cle.toJS))
+      .toDart;
+  return _json(abonnement.toJSON());
+}
+
+/// Désabonne ce navigateur ; renvoie l'adresse de l'abonnement retiré, ou null.
+Future<String?> desabonnerPushNavigateur() async {
+  final abonnement = await _abonnementActuel();
+  if (abonnement == null) return null;
+  final endpoint = abonnement.endpoint;
+  await abonnement.unsubscribe().toDart;
+  return endpoint;
 }
 
 /// Ouvre un lien dans un nouvel onglet, directement dans le geste de l'utilisateur.

@@ -91,6 +91,7 @@ class Icones {
   static const loupe = FormeIcone(cercles: [(11, 11, 7)], chemins: ['M20 20l-4-4']);
   static const coche = FormeIcone(chemins: ['M5 12.5l4.5 4.5L19 7.5']);
   static const plus = FormeIcone(chemins: ['M12 5v14M5 12h14']);
+  static const moins = FormeIcone(chemins: ['M5 12h14']);
   static const fermer = FormeIcone(chemins: ['M6 6l12 12M18 6L6 18']);
   static const retour = FormeIcone(chemins: ['M15 18l-6-6 6-6']);
   static const tri = FormeIcone(chemins: ['M4 7h16M7 12h10M10 17h4']);

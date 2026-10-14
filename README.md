@@ -275,7 +275,9 @@ cd C:\lyrics-vocab\depot\backend
 
 **Page d'administration** : http://127.0.0.1:8000/admin, **sur le PC uniquement** (refusée par Tailscale, même depuis tes appareils, et par le tunnel) : liste des utilisateurs, création de codes, retrait, suppression.
 
-Les codes sont stockés hachés dans `C:/lyrics-vocab/secrets/codes_acces.json` (`CODES_ACCES_FICHIER`). Sans code valide, le tunnel ne donne accès qu'à `/api/health`.
+Les codes sont stockés hachés dans `C:/lyrics-vocab/secrets/codes_acces.json` (`CODES_ACCES_FICHIER`). Sans code valide, le tunnel ne donne accès qu'à `/api/health` et à la vérification d'un code (`/api/acces/verifier`, page de lancement).
+
+**Notifications web** (navigateurs, iPhone) : renseigner `VAPID_FICHIER=C:/lyrics-vocab/secrets/vapid.pem` dans `backend/.env` puis redémarrer le backend ; la clé est créée au premier démarrage (la sauvegarder avec les autres secrets : la changer oblige chaque appareil à se réabonner, ce que la page de lancement fait seule). Après une modification de `iphone/`, copier `index.html`, `sw.js`, `manifest.json` et `icone.png` à la racine de la branche `adresse`.
 
 Pour retirer un ami : console Tailscale → Machines → desktop-jd3qf3s → Share → révoquer. Sa base (`lyrics_vocab_u_…`) reste sur le PC ; la supprimer avec `DROP DATABASE` si besoin.
 

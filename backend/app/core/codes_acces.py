@@ -17,8 +17,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 EN_TETE_TUNNEL = "cf-ray"
 EN_TETE_CODE = "x-code-acces"
-# Sans code : seulement de quoi savoir que le serveur répond et installer l'application.
-CHEMINS_LIBRES = ("/api/health",)
+# Sans code : savoir que le serveur répond, vérifier un code (page de lancement iPhone).
+CHEMINS_LIBRES = ("/api/health", "/api/acces/verifier")
 PREFIXES_PROTEGES = ("/api/", "/docs", "/openapi.json")
 
 

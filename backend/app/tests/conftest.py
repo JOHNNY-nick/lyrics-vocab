@@ -19,7 +19,7 @@ from app.main import creer_app
 from app.services.enrichissement import Services
 from app.tests.doubles import CompteurMemoire, FauxDeepl, FauxGenius, FauxMusixmatch, FauxOllama
 
-TABLES = "quota_api, sync_op, revision, extrait, morceau, artiste, mot, reglage"
+TABLES = "abonnement_push, quota_api, sync_op, revision, extrait, morceau, artiste, mot, reglage"
 ID_REGLAGE = "00000000-0000-0000-0000-000000000001"
 
 

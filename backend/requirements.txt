@@ -10,6 +10,9 @@ httpx==0.28.1
 tenacity==9.0.0
 python-dotenv==1.0.0
 tzdata==2024.2
+# Notifications web : chiffrement des messages (RFC 8291) et signature VAPID
+cryptography==50.0.2
+http-ece==1.2.1
 
 # Tests et qualité
 pytest==8.3.4

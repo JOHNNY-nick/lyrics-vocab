@@ -12,10 +12,13 @@ import '../models/divers.dart';
 import '../providers/providers.dart';
 import '../services/api_client.dart';
 import '../services/local_cache.dart';
+import '../services/notifications_service.dart';
+import '../services/plateforme.dart';
 import '../services/sync_service.dart';
 import '../strings.dart';
 import '../theme/jetons.dart';
 import '../widgets/composants.dart';
+import '../widgets/icones.dart';
 import 'onboarding_screen.dart';
 
 /// Informations du serveur (version, Ollama, quotas, erreurs), lues seulement si joignable.
@@ -359,8 +362,19 @@ class _SectionRevisions extends ConsumerWidget {
   }
 }
 
-/// Intervalles proposés (minutes ; 0 : désactivé), mêmes valeurs que le serveur.
-const intervallesNotifications = [0, 30, 60, 120, 180, 240, 360];
+/// Intervalles proposés en un geste (minutes) ; les boutons − et + règlent le reste.
+const intervallesRapides = [15, 30, 60, 120, 240];
+const intervalleMin = 15;
+const intervalleMax = 1440;
+const intervalleParDefaut = 30;
+
+/// Pas des boutons − et + : 5 min jusqu'à 1 h, 15 min jusqu'à 4 h, 1 h au-delà.
+int intervalleVoisin(int minutes, {required bool plus}) {
+  final pas = plus
+      ? (minutes < 60 ? 5 : (minutes < 240 ? 15 : 60))
+      : (minutes <= 60 ? 5 : (minutes <= 240 ? 15 : 60));
+  return (plus ? minutes + pas : minutes - pas).clamp(intervalleMin, intervalleMax);
+}
 
 class _SectionRappels extends ConsumerWidget {
   const _SectionRappels({required this.reglages, required this.modifier});
@@ -380,39 +394,19 @@ class _SectionRappels extends ConsumerWidget {
         children: [
           _Ligne(
             libelle: S.intervalleNotifications,
-            sousTitre: S.sousTitreNotifications,
-            controle: _Choix(
-              options: {
-                for (final m in intervallesNotifications) '$m': m == 0 ? S.desactive : S.toutesLes(m),
-              },
-              valeur: '${reglages.intervalleNotificationsMin}',
-              onChanged: (v) => modifier(reglages.copyWith(intervalleNotificationsMin: int.parse(v))),
+            sousTitre: S.resumeNotifications(
+              reglages.intervalleNotificationsMin,
+              reglages.notificationsDebut,
+              reglages.notificationsFin,
             ),
-          ),
-          if (reglages.intervalleNotificationsMin > 0)
-            _Ligne(
-              libelle: S.plageNotifications,
-              controle: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _BoutonHeure(
-                    libelle: S.plageNotifications,
-                    heure: reglages.notificationsDebut,
-                    onChanged: (v) => modifier(reglages.copyWith(notificationsDebut: v)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Espaces.e8),
-                    child: Text(S.etJusqua, style: Textes.corps.copyWith(color: c.texteSecondaire)),
-                  ),
-                  _BoutonHeure(
-                    libelle: S.etJusqua,
-                    heure: reglages.notificationsFin,
-                    onChanged: (v) => modifier(reglages.copyWith(notificationsFin: v)),
-                  ),
-                ],
+            controle: BoutonLien(
+              libelle: S.configurer,
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => FenetreNotifications(reglages: reglages, modifier: modifier),
               ),
             ),
+          ),
           if (env.mobile)
             _Ligne(
               libelle: S.permissionNotifications,
@@ -444,6 +438,284 @@ class _SectionRappels extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Fenêtre « Configurer » : intervalle libre (15 min à 24 h), plage horaire, et sur le web
+/// l'abonnement de ce navigateur aux notifications.
+class FenetreNotifications extends ConsumerStatefulWidget {
+  const FenetreNotifications({super.key, required this.reglages, required this.modifier});
+  final Reglages reglages;
+  final Future<void> Function(Reglages) modifier;
+
+  @override
+  ConsumerState<FenetreNotifications> createState() => _FenetreNotificationsState();
+}
+
+class _FenetreNotificationsState extends ConsumerState<FenetreNotifications> {
+  late bool _actives = widget.reglages.intervalleNotificationsMin > 0;
+  late int _minutes = _actives ? widget.reglages.intervalleNotificationsMin : intervalleParDefaut;
+  late String _debut = widget.reglages.notificationsDebut;
+  late String _fin = widget.reglages.notificationsFin;
+
+  // Web : état de ce navigateur et clé du PC, lus à l'ouverture (la demande d'autorisation
+  // doit partir directement du geste, sans attente).
+  EtatPush? _push;
+  String? _cle;
+  bool _occupe = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!ref.read(environnementProvider).mobile) unawaited(_lirePush());
+  }
+
+  Future<void> _lirePush() async {
+    final etat = await etatPushNavigateur();
+    String? cle;
+    try {
+      cle = await ref.read(environnementProvider).api.cleNotifications();
+    } catch (_) {
+      cle = null;
+    }
+    if (mounted) {
+      setState(() {
+        _push = etat;
+        _cle = cle;
+      });
+    }
+  }
+
+  int get _parJour => creneauxDuJour(DateTime(2026, 1, 15), _debut, _fin, _minutes).length;
+
+  void _terminer(String? message) {
+    if (!mounted) return;
+    setState(() {
+      _occupe = false;
+      _message = message;
+    });
+  }
+
+  Future<void> _activerIci() async {
+    final cle = _cle;
+    if (cle == null) return;
+    final demande = abonnerPushNavigateur(cle); // tout de suite : dans le geste
+    setState(() => _occupe = true);
+    String? message;
+    try {
+      final abonnement = await demande;
+      if (abonnement == null) {
+        message = S.pushRefuse;
+      } else {
+        await ref.read(environnementProvider).api.abonnerNotifications(abonnement);
+      }
+    } catch (_) {
+      message = S.serveurMuet;
+    }
+    await _lirePush();
+    _terminer(message);
+  }
+
+  Future<void> _desactiverIci() async {
+    setState(() => _occupe = true);
+    String? message;
+    try {
+      final endpoint = await desabonnerPushNavigateur();
+      if (endpoint != null) await ref.read(environnementProvider).api.desabonnerNotifications(endpoint);
+    } catch (_) {
+      message = S.serveurMuet;
+    }
+    await _lirePush();
+    _terminer(message);
+  }
+
+  Future<void> _essai() async {
+    final env = ref.read(environnementProvider);
+    setState(() => _occupe = true);
+    String message;
+    try {
+      bool envoye;
+      if (env.cache != null) {
+        envoye = await env.notifications.essai(env.cache!);
+      } else {
+        final abonnement = await abonnementPushNavigateur();
+        final endpoint = abonnement == null ? null : (jsonDecode(abonnement) as Map)['endpoint'] as String?;
+        envoye = await env.api.essaiNotification(endpoint) > 0;
+      }
+      message = envoye ? S.essaiEnvoye : S.essaiSansMot;
+    } catch (_) {
+      message = S.serveurMuet;
+    }
+    _terminer(message);
+  }
+
+  Future<void> _enregistrer() async {
+    final env = ref.read(environnementProvider);
+    if (_actives && env.mobile && !await env.notifications.permissionAccordee()) {
+      await env.notifications.demanderPermission();
+      ref.invalidate(permissionNotificationsProvider);
+    }
+    if (mounted) Navigator.of(context).pop();
+    await widget.modifier(
+      widget.reglages.copyWith(
+        intervalleNotificationsMin: _actives ? _minutes : 0,
+        notificationsDebut: _debut,
+        notificationsFin: _fin,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.couleurs;
+    final env = ref.watch(environnementProvider);
+    final legende = Textes.legende.copyWith(color: c.texteSecondaire);
+    return Dialog(
+      backgroundColor: c.surface,
+      insetPadding: const EdgeInsets.all(Espaces.e16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rayons.carteLarge)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: Tailles.fenetreMax),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Espaces.e20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(S.configurerNotifications, style: Textes.titreCarte.copyWith(color: c.encre)),
+              ),
+              const SizedBox(height: Espaces.e8),
+              Text(S.texteNotifications, style: Textes.corps.copyWith(color: c.texteSecondaire)),
+              const SizedBox(height: Espaces.e12),
+              _Ligne(
+                libelle: S.recevoirNotifications,
+                controle: _Interrupteur(
+                  libelle: S.recevoirNotifications,
+                  valeur: _actives,
+                  onChanged: (v) => setState(() => _actives = v),
+                ),
+              ),
+              if (_actives) ...[
+                const SizedBox(height: Espaces.e8),
+                Text(S.uneNotificationToutesLes, style: Textes.reglage.copyWith(color: c.encre)),
+                const SizedBox(height: Espaces.e8),
+                Row(
+                  children: [
+                    BoutonIcone(
+                      forme: Icones.moins,
+                      libelle: S.moins,
+                      onPressed: _minutes > intervalleMin
+                          ? () => setState(() => _minutes = intervalleVoisin(_minutes, plus: false))
+                          : null,
+                    ),
+                    Expanded(
+                      child: Text(
+                        S.duree(_minutes),
+                        key: const ValueKey('intervalle'),
+                        textAlign: TextAlign.center,
+                        style: Textes.valeur.copyWith(color: c.violet),
+                      ),
+                    ),
+                    BoutonIcone(
+                      forme: Icones.plus,
+                      libelle: S.plus,
+                      onPressed: _minutes < intervalleMax
+                          ? () => setState(() => _minutes = intervalleVoisin(_minutes, plus: true))
+                          : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Espaces.e8),
+                Wrap(
+                  spacing: Espaces.e8,
+                  runSpacing: Espaces.e8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final m in intervallesRapides)
+                      PastilleFiltre(
+                        libelle: S.duree(m),
+                        fond: c.lavande,
+                        actif: m == _minutes,
+                        onTap: () => setState(() => _minutes = m),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Espaces.e12),
+                _Ligne(
+                  libelle: S.plageNotifications,
+                  controle: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _BoutonHeure(
+                        libelle: S.plageNotifications,
+                        heure: _debut,
+                        onChanged: (v) => setState(() => _debut = v),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Espaces.e8),
+                        child: Text(S.etJusqua, style: Textes.corps.copyWith(color: c.texteSecondaire)),
+                      ),
+                      _BoutonHeure(
+                        libelle: S.etJusqua,
+                        heure: _fin,
+                        onChanged: (v) => setState(() => _fin = v),
+                      ),
+                    ],
+                  ),
+                ),
+                Text('${S.notificationsParJour(_parJour)}. ${S.plageToutLeJour}', style: legende),
+              ],
+              if (!env.mobile) ...[
+                const SizedBox(height: Espaces.e16),
+                Text(S.surCeNavigateur, style: Textes.libelleCarte.copyWith(color: c.texteSecondaire)),
+                const SizedBox(height: Espaces.e6),
+                ..._blocNavigateur(legende),
+              ],
+              if (_message != null) ...[
+                const SizedBox(height: Espaces.e8),
+                Text(_message!, style: Textes.legende.copyWith(color: c.violet)),
+              ],
+              const SizedBox(height: Espaces.e8),
+              BoutonLien(libelle: S.envoyerEssai, onPressed: _occupe ? null : _essai),
+              const SizedBox(height: Espaces.e16),
+              BoutonPrincipal(libelle: S.enregistrer, onPressed: _enregistrer),
+              const SizedBox(height: Espaces.e6),
+              BoutonLien(libelle: S.annuler, onPressed: () => Navigator.of(context).pop()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _blocNavigateur(TextStyle legende) {
+    if (pageParTunnel()) {
+      // L'adresse du tunnel change à chaque démarrage du PC : les notifications passent par
+      // la page de lancement, à adresse fixe.
+      return [
+        Text(S.notificationsParLancement, style: legende),
+        BoutonLien(libelle: S.activerSurCetAppareil, onPressed: () => ouvrirPageLancement(adresseLanceur)),
+      ];
+    }
+    final etat = _push;
+    if (etat == null) return [const Squelette(hauteur: Espaces.e24)];
+    if (_cle == null) return [Text(S.pushNonConfigure, style: legende)];
+    return switch (etat) {
+      EtatPush.indisponible => [Text(S.navigateurIndisponible, style: legende)],
+      EtatPush.refuse => [Text(S.navigateurRefuse, style: legende)],
+      EtatPush.inactif => [
+        Text(S.navigateurInactif, style: legende),
+        BoutonLien(libelle: S.activerIci, onPressed: _occupe ? null : _activerIci),
+      ],
+      EtatPush.actif => [
+        Text(S.navigateurActif, style: legende),
+        BoutonLien(libelle: S.desactiverIci, onPressed: _occupe ? null : _desactiverIci),
+      ],
+    };
   }
 }
 
@@ -774,14 +1046,28 @@ class _SectionDonnees extends ConsumerWidget {
         child: BoutonLien(
           libelle: S.exporter,
           onPressed: () async {
+            final Map<String, dynamic> donnees;
             try {
-              final donnees = await ref.read(depotProvider).exporter();
-              await Clipboard.setData(
-                ClipboardData(text: const JsonEncoder.withIndent('  ').convert(donnees)),
-              );
+              donnees = await ref.read(depotProvider).exporter();
+            } on Exception {
+              if (context.mounted) afficherMessage(context, S.exportEchec);
+              return;
+            }
+            if (!context.mounted) return;
+            // La copie part du bouton « Copier » : les navigateurs (Safari surtout) refusent
+            // d'écrire dans le presse-papiers longtemps après le clic d'origine.
+            final texte = const JsonEncoder.withIndent('  ').convert(donnees);
+            final copie = await confirmer(
+              context,
+              titre: S.exportPrepare((donnees['mots'] as List).length),
+              action: S.copier,
+            );
+            if (!copie) return;
+            try {
+              await Clipboard.setData(ClipboardData(text: texte));
               if (context.mounted) afficherMessage(context, S.exportPret);
             } on Exception {
-              if (context.mounted) afficherMessage(context, S.serveurMuet);
+              if (context.mounted) afficherMessage(context, S.exportEchec);
             }
           },
         ),

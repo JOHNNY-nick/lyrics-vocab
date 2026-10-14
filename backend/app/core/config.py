@@ -49,6 +49,10 @@ class Parametres(BaseSettings):
     # Dernières connexions des utilisateurs (page /admin).
     connexions_fichier: str | None = None
     url_application: str = ""
+    # Notifications web (Web Push) : clé VAPID créée au premier démarrage dans ce fichier, et
+    # contact transmis aux services de push (Apple, Google).
+    vapid_fichier: str | None = None
+    vapid_contact: str = "https://johnny-nick.github.io/lyrics-vocab/"
     mode: str = "production"
 
     # Tableau 26.2

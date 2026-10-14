@@ -1,5 +1,20 @@
 # Notes de version
 
+## 1.0.0 (mise à jour du 2026-10-14)
+
+**Notifications**
+- Réglages → Notifications → **Configurer** : intervalle au choix (15 min à 24 h), plage horaire, notification d'essai.
+- Tirage du mot corrigé : tous les mots de la bibliothèque sortent (avant : la moitié au plus quand leur nombre était pair).
+- Téléphone : reprogrammation immédiate après un changement de réglage ; jusqu'à 300 notifications programmées (3 jours).
+- Web et iPhone : notifications Web Push (`VAPID_FICHIER`, migration `0006`, dépendances `cryptography` et `http-ece`).
+
+**Corrections**
+- Export (web) : par la synchronisation, plus de refus au-delà de 60 mots ; copie confirmée par un bouton « Copier ».
+- Révisions (web) : une réponse non reçue par le PC est renvoyée automatiquement (même identifiant, comptée une fois) ; la réponse en attente part dès que la page est masquée.
+- Page de lancement iPhone : le code est vérifié ; un code refusé est redemandé.
+- Fiche du mot : une coupure passagère n'interrompt plus le suivi du remplissage.
+- Révisions du jour : la barre d'espace écrit dans la réponse au lieu de déclencher un raccourci.
+
 ## 1.0.0 — 2026-10-12
 
 Première version complète du MVP.
