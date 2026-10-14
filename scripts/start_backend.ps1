@@ -31,6 +31,17 @@ if (Test-Path "$Pg/pg_ctl.exe") {
 # Le backend attend lui-même la base pendant 60 s ; il est relancé une minute après un arrêt.
 Set-Location "$Racine/depot/backend"
 while ($true) {
+    # Un backend orphelin (son script parent arrêté par Stop-ScheduledTask, qui ne ferme pas
+    # les processus enfants) garde le port 8000 : le nouveau ne pourrait pas démarrer.
+    $Uvicorn = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'uvicorn app\.main:app' }
+    foreach ($P in $Uvicorn) {
+        if (-not (Get-Process -Id $P.ParentProcessId -ErrorAction SilentlyContinue)) {
+            Journal "arrêt d'un ancien backend orphelin (processus $($P.ProcessId))"
+            $Uvicorn | Where-Object { $_.ParentProcessId -eq $P.ProcessId } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            Stop-Process -Id $P.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    }
     Journal "démarrage du backend"
     & "$Racine/depot/backend/.venv/Scripts/python.exe" -m uvicorn app.main:app `
         --host 127.0.0.1 --port 8000 *>> "$Journaux/uvicorn.log"
