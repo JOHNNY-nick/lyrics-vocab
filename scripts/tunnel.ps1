@@ -26,10 +26,11 @@ function Publier([string]$Url) {
         $Sha = & $Gh api "repos/$Depot/contents/adresse.json?ref=adresse" --jq .sha 2>$null
         & $Gh api -X PUT "repos/$Depot/contents/adresse.json" -f message="adresse du serveur" `
             -f content=$Base64 -f branch=adresse -f sha=$Sha *> $null
-        if ($LASTEXITCODE -eq 0) { Journal "adresse publiée : $Url"; return }
+        if ($LASTEXITCODE -eq 0) { Journal "adresse publiée : $Url"; return $true }
         Start-Sleep -Seconds (10 * $Essai)
     }
     Journal "publication de l'adresse impossible (GitHub)"
+    return $false
 }
 
 while ($true) {
@@ -45,8 +46,25 @@ while ($true) {
             Select-Object -First 1
         if ($Trouve) { $Url = $Trouve.Matches[0].Value }
     }
-    if ($Url) { Publier $Url } else { Journal "adresse du tunnel introuvable" }
-    $Processus.WaitForExit()
+    if ($Url) { $Publiee = Publier $Url } else { Journal "adresse du tunnel introuvable" }
+    # Surveillance : Cloudflare peut supprimer un tunnel gratuit (« Tunnel not found ») ;
+    # cloudflared réessaie alors sans fin sans s'arrêter, et l'adresse publiée ne répond plus.
+    # Après 3 échecs d'affilée (environ 3 min) depuis Internet, le tunnel est recréé.
+    $Echecs = 0
+    while ($Url -and -not $Processus.HasExited -and $Echecs -lt 3) {
+        Start-Sleep -Seconds 60
+        try {
+            Invoke-WebRequest -Uri "$Url/api/health" -UseBasicParsing -TimeoutSec 20 | Out-Null
+            $Echecs = 0
+            if (-not $Publiee) { $Publiee = Publier $Url }  # GitHub indisponible au démarrage
+        } catch {
+            $Echecs++
+        }
+    }
+    if (-not $Processus.HasExited) {
+        Journal "tunnel injoignable depuis Internet : redémarrage"
+        Stop-Process -Id $Processus.Id -Force -ErrorAction SilentlyContinue
+    }
     Journal "arrêt du tunnel (code $($Processus.ExitCode)), nouvelle tentative dans 30 s"
     Start-Sleep -Seconds 30
 }
