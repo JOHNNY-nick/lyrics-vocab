@@ -35,6 +35,12 @@ function Publier([string]$Url) {
 
 while ($true) {
     Remove-Item $Sortie -ErrorAction SilentlyContinue
+    # Un cloudflared resté d'une boucle précédente (script arrêté sans lui) : arrêté, sinon
+    # deux tunnels tournent et l'adresse publiée peut être celle d'un tunnel mort.
+    Get-Process cloudflared -ErrorAction SilentlyContinue | ForEach-Object {
+        Journal "arrêt d'un ancien cloudflared (processus $($_.Id))"
+        Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+    }
     Journal "démarrage du tunnel"
     $Processus = Start-Process -FilePath $Exe -WindowStyle Hidden -PassThru `
         -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8000") `
@@ -49,7 +55,8 @@ while ($true) {
     if ($Url) { $Publiee = Publier $Url } else { Journal "adresse du tunnel introuvable" }
     # Surveillance : Cloudflare peut supprimer un tunnel gratuit (« Tunnel not found ») ;
     # cloudflared réessaie alors sans fin sans s'arrêter, et l'adresse publiée ne répond plus.
-    # Après 3 échecs d'affilée (environ 3 min) depuis Internet, le tunnel est recréé.
+    # Après 3 échecs d'affilée (environ 3 min) depuis Internet, le tunnel est recréé ; un échec
+    # ne compte pas quand c'est le backend qui ne répond pas (le tunnel n'y est pour rien).
     $Echecs = 0
     while ($Url -and -not $Processus.HasExited -and $Echecs -lt 3) {
         Start-Sleep -Seconds 60
@@ -58,7 +65,10 @@ while ($true) {
             $Echecs = 0
             if (-not $Publiee) { $Publiee = Publier $Url }  # GitHub indisponible au démarrage
         } catch {
-            $Echecs++
+            try {
+                Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/health" -UseBasicParsing -TimeoutSec 10 | Out-Null
+                $Echecs++
+            } catch {}
         }
     }
     if (-not $Processus.HasExited) {
