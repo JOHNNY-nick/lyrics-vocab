@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lyrics_vocab/models/divers.dart';
 import 'package:lyrics_vocab/models/mot.dart';
+import 'package:lyrics_vocab/services/api_client.dart';
 import 'package:lyrics_vocab/services/calendrier.dart';
 import 'package:lyrics_vocab/services/dictee_service.dart';
 import 'package:lyrics_vocab/services/extraction.dart';
@@ -126,6 +127,13 @@ void main() {
       expect(const Artiste(nom: 'Taylor Swift').initiales, 'TS');
       expect(const Artiste(nom: 'Adele').initiales, 'A');
     });
+  });
+
+  test('adresses publiques (code demandé) : tunnel et Tailscale Funnel, pas Tailscale', () {
+    expect(adressePublique(Uri.parse('https://abc-def.trycloudflare.com/api')), isTrue);
+    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net:8443/api')), isTrue);
+    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net/api')), isFalse);
+    expect(adressePublique(Uri.parse('http://127.0.0.1:8000/api')), isFalse);
   });
 
   test('dictée : chaque erreur Android a son message (plus « rien entendu » pour tout)', () {

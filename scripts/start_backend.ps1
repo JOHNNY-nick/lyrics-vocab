@@ -33,7 +33,7 @@ Set-Location "$Racine/depot/backend"
 while ($true) {
     # Un backend orphelin (son script parent arrêté par Stop-ScheduledTask, qui ne ferme pas
     # les processus enfants) garde le port 8000 : le nouveau ne pourrait pas démarrer.
-    $Uvicorn = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'uvicorn app\.main:app' }
+    $Uvicorn = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'uvicorn app\.main:app|-m app\.serveur' }
     foreach ($P in $Uvicorn) {
         if (-not (Get-Process -Id $P.ParentProcessId -ErrorAction SilentlyContinue)) {
             Journal "arrêt d'un ancien backend orphelin (processus $($P.ProcessId))"
@@ -43,8 +43,8 @@ while ($true) {
         }
     }
     Journal "démarrage du backend"
-    & "$Racine/depot/backend/.venv/Scripts/python.exe" -m uvicorn app.main:app `
-        --host 127.0.0.1 --port 8000 *>> "$Journaux/uvicorn.log"
+    # Ports 8000 (PC, Tailscale) et 8001 (Internet par Tailscale Funnel) : app/serveur.py.
+    & "$Racine/depot/backend/.venv/Scripts/python.exe" -m app.serveur *>> "$Journaux/uvicorn.log"
     Journal "arrêt du backend (code $LASTEXITCODE), nouvelle tentative dans 60 s"
     Start-Sleep -Seconds 60
 }

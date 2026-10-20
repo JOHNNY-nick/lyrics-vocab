@@ -1,7 +1,8 @@
 """Page et API d'administration des utilisateurs (/admin), sur ce PC uniquement.
 
 Accès : seulement les requêtes faites sur le PC lui-même (http://127.0.0.1:8000/admin).
-Refusé par Tailscale (même depuis les appareils du propriétaire) et par le tunnel Cloudflare :
+Refusé par Tailscale (même depuis les appareils du propriétaire), par le tunnel Cloudflare et
+par Tailscale Funnel (port public) :
 ces requêtes arrivent avec l'adresse de l'appareil distant (en-têtes X-Forwarded-For) et un
 en-tête Tailscale-User-Login ou Cf-Ray.
 """
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.core.codes_acces import EN_TETE_TUNNEL
+from app.core.codes_acces import requete_par_internet
 from app.core.errors import ErreurApi
 from app.core.locataires import EN_TETE_COMPTE
 from app.services.gestion_utilisateurs import GestionUtilisateurs
@@ -34,7 +35,7 @@ HOTES_LOCAUX = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 def proprietaire(request: Request) -> None:
     """Refuse toute requête qui ne vient pas du PC lui-même (dépendance des routes)."""
-    distante = EN_TETE_TUNNEL in request.headers or EN_TETE_COMPTE in request.headers
+    distante = requete_par_internet(request) or EN_TETE_COMPTE in request.headers
     hote = request.client.host if request.client else None
     if distante or hote not in HOTES_LOCAUX:
         raise AccesAdminRefuse()

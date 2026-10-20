@@ -180,7 +180,9 @@
       var donnees = await r.json();
       adresse = donnees && donnees.adresse;
     } catch (e) {}
-    if (typeof adresse !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(adresse)) {
+    // Tunnel Cloudflare, ou Tailscale Funnel (adresse fixe, port 8443).
+    if (typeof adresse !== 'string' ||
+        !/^https:\/\/([a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net:8443)$/.test(adresse)) {
       echec("Adresse du PC introuvable. Vérifie ta connexion Internet.");
       return;
     }

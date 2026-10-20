@@ -31,6 +31,14 @@ const adresseLanceur = String.fromEnvironment(
   defaultValue: 'https://johnny-nick.github.io/lyrics-vocab/',
 );
 
+/// Port public de Tailscale Funnel (accès depuis Internet, comme le tunnel Cloudflare).
+const portFunnel = 8443;
+
+/// Adresse publique (tunnel Cloudflare ou Tailscale Funnel) : un code d'invitation y est
+/// demandé ; l'accès par Tailscale (port 443) identifie déjà l'appareil.
+bool adressePublique(Uri? uri) =>
+    uri != null && (uri.host.endsWith('.trycloudflare.com') || uri.port == portFunnel);
+
 /// Le serveur demande un code d'invitation (accès par le tunnel).
 const codeAccesRequis = 'code_acces_requis';
 
@@ -129,10 +137,8 @@ class ApiClient {
 
   /// Vrai si l'adresse demande un code d'invitation que l'on n'a pas (ou un code faux).
   Future<bool> codeRefuse() async {
-    // Seul le tunnel Cloudflare demande un code (Tailscale identifie déjà l'appareil).
-    if (!(Uri.tryParse(normaliserAdresse(adresse()))?.host.endsWith('.trycloudflare.com') ?? false)) {
-      return false;
-    }
+    // Seules les adresses publiques demandent un code (Tailscale identifie déjà l'appareil).
+    if (!adressePublique(Uri.tryParse(normaliserAdresse(adresse())))) return false;
     try {
       await dio.get<dynamic>(_url('/reglages'));
       return false;

@@ -23,7 +23,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.codes_acces import EN_TETE_CODE, EN_TETE_TUNNEL
+from app.core.codes_acces import EN_TETE_CODE, EN_TETE_TUNNEL, requete_par_internet
 from app.core.config import DOSSIER_BACKEND, Parametres
 from app.core.database import creer_fabrique, creer_moteur
 from app.core.logging import journaliser
@@ -47,10 +47,10 @@ class Locataire:
 
 
 def compte(request: Request) -> str | None:
-    """Compte de la requête (minuscules) : celui du code d'invitation pour le tunnel
-    Cloudflare (l'en-tête Tailscale y est ignoré, il n'est pas fiable), sinon le compte
-    Tailscale ; None pour une requête locale."""
-    if EN_TETE_TUNNEL in request.headers:
+    """Compte de la requête (minuscules) : celui du code d'invitation pour une requête venue
+    d'Internet (tunnel ou Funnel : l'en-tête Tailscale y est ignoré, il n'est pas fiable),
+    sinon le compte Tailscale ; None pour une requête locale."""
+    if requete_par_internet(request):
         codes = getattr(request.app.state, "codes_acces", None)
         trouve = codes.compte(request.headers.get(EN_TETE_CODE)) if codes else None
         return trouve.strip().lower() if trouve else COMPTE_ANONYME
@@ -111,6 +111,8 @@ class Connexions:
         entetes = request.headers
         if EN_TETE_TUNNEL in entetes:
             voie = "tunnel"
+        elif requete_par_internet(request):
+            voie = "funnel"
         elif EN_TETE_COMPTE in entetes:
             voie = "tailscale"
         else:

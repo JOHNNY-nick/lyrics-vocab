@@ -39,9 +39,11 @@ String originePage() => web.window.location.origin;
   );
 }
 
-/// Vrai si la page est servie par le tunnel Cloudflare (adresse qui change à chaque
-/// démarrage du PC) : les notifications passent alors par la page de lancement.
-bool pageParTunnel() => web.window.location.hostname.endsWith('.trycloudflare.com');
+/// Vrai si la page est servie par Internet (tunnel Cloudflare, dont l'adresse change à chaque
+/// démarrage du PC, ou Tailscale Funnel, port 8443) : c'est la voie des iPhone, dont
+/// l'application installée est la page de lancement ; les notifications passent par elle.
+bool pageParTunnel() =>
+    web.window.location.hostname.endsWith('.trycloudflare.com') || web.window.location.port == '8443';
 
 /// Ouvre la page de lancement, qui propose d'activer les notifications sur cet appareil.
 void ouvrirPageLancement(String adresse) => web.window.location.href = '$adresse#notifications';

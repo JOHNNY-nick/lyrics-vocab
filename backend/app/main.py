@@ -266,7 +266,7 @@ def creer_app(
         )
     codes = CodesAcces(parametres.codes_acces_fichier)
     app.state.codes_acces = codes
-    app.add_middleware(AccesTunnelMiddleware, codes=codes)
+    app.add_middleware(AccesTunnelMiddleware, codes=codes, port_public=parametres.port_public)
     app.add_middleware(CorrelationMiddleware)
 
     if parametres.apk_dir and Path(parametres.apk_dir).is_dir():
