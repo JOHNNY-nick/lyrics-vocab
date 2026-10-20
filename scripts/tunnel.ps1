@@ -41,9 +41,11 @@ while ($true) {
         Journal "arrêt d'un ancien cloudflared (processus $($_.Id))"
         Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
     }
+    # HTTP/2 (TCP 443) plutôt que QUIC (UDP 7844), souvent bloqué : avec QUIC, la connexion
+    # prenait parfois plus de 3 min et la surveillance recréait le tunnel en boucle.
     Journal "démarrage du tunnel"
     $Processus = Start-Process -FilePath $Exe -WindowStyle Hidden -PassThru `
-        -ArgumentList @("tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:8000") `
+        -ArgumentList @("tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:8000") `
         -RedirectStandardError $Sortie
     $Url = $null
     for ($i = 0; $i -lt 90 -and -not $Url -and -not $Processus.HasExited; $i++) {
