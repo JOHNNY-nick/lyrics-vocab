@@ -24,6 +24,8 @@ def _intervalle_valide(minutes: int) -> int:
 
 # Minutes entre deux notifications : 0 (désactivées) ou de 15 min à 24 h.
 Intervalle = Annotated[int, AfterValidator(_intervalle_valide)]
+# Niveau des phrases d'exercice ; « moyen » : le niveau d'origine.
+NiveauPhrases = Literal["facile", "moyen", "difficile"]
 HeureTexte = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 
 
@@ -39,6 +41,8 @@ class ReglagesSchema(BaseModel):
     notifications_fin: Heure = time(21, 0)
     mots_par_session: int = Field(ge=5, le=100)
     mode_revision: Literal["rappel", "melange"]
+    # Facultatif à l'envoi : un client qui ne le connaît pas ne remet pas le choix à « moyen ».
+    niveau_phrases: NiveauPhrases | None = None
     heure_changement_jour: Heure
     sync_wifi_seulement: bool
 
@@ -55,6 +59,7 @@ class ReglagesPartiels(BaseModel):
     notifications_fin: Heure | None = None
     mots_par_session: int | None = Field(default=None, ge=5, le=100)
     mode_revision: Literal["rappel", "melange"] | None = None
+    niveau_phrases: NiveauPhrases | None = None
     heure_changement_jour: Heure | None = None
     sync_wifi_seulement: bool | None = None
 

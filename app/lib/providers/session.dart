@@ -140,6 +140,8 @@ class SessionNotifier extends StateNotifier<EtatSession> {
 
   DepotDonnees get _depot => ref.read(depotProvider);
 
+  void oublierPreparees() => _preparees.clear();
+
   /// Démarre une session de mots_par_session mots au plus, du plus en retard au moins (REV-11).
   /// Avec [exercices], toutes les cartes dont le mot est traduit deviennent des exercices.
   Future<void> demarrer(List<RevisionDue> dues, {bool exercices = false}) async {
@@ -327,6 +329,12 @@ class SessionNotifier extends StateNotifier<EtatSession> {
   }
 }
 
-final sessionRevisionProvider = StateNotifierProvider<SessionNotifier, EtatSession>(
-  (ref) => SessionNotifier(ref),
-);
+final sessionRevisionProvider = StateNotifierProvider<SessionNotifier, EtatSession>((ref) {
+  final session = SessionNotifier(ref);
+  // Niveau des phrases changé : les phrases déjà demandées pour les cartes suivantes étaient
+  // à l'ancien niveau.
+  ref.listen(reglagesProvider.select((r) => r.valueOrNull?.niveauPhrases), (avant, apres) {
+    if (avant != null && apres != null && avant != apres) session.oublierPreparees();
+  });
+  return session;
+});

@@ -230,6 +230,11 @@ class S {
   static const modeRevision = 'Mode de révision';
   static const modeRappel = 'Rappel';
   static const modeMelange = 'Mélange';
+  static const niveauPhrases = 'Niveau des phrases';
+  static const sousTitreNiveauPhrases = 'Phrases à traduire dans les exercices';
+  static const niveauFacile = 'Facile';
+  static const niveauMoyen = 'Moyen';
+  static const niveauDifficile = 'Difficile';
   static const heureChangementJour = 'Changement de jour';
   static const optionFacile = 'Proposer « Facile »';
   static const frequence = 'Fréquence';

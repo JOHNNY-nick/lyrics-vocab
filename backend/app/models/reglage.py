@@ -26,6 +26,9 @@ class Reglage(SynchroMixin, Base):
             "intervalle_notifications_min = 0 OR intervalle_notifications_min BETWEEN 15 AND 1440",
             name="ck_reglage_intervalle_notifications",
         ),
+        CheckConstraint(
+            "niveau_phrases IN ('facile','moyen','difficile')", name="ck_reglage_niveau_phrases"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
@@ -49,6 +52,10 @@ class Reglage(SynchroMixin, Base):
     )
     mots_par_session: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("20")
+    )
+    # Niveau des phrases à traduire dans les exercices (révisions du jour).
+    niveau_phrases: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'moyen'")
     )
     mode_revision: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=text("'rappel'")

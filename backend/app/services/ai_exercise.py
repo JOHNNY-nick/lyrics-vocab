@@ -13,7 +13,9 @@ from app.services.extraction import trouver_occurrences
 from app.services.normalisation import normaliser, sans_accents
 from app.services.ollama_client import OllamaClient
 
-LONGUEUR_MAX_PHRASE = 120
+# 160 : les phrases du niveau « difficile » sont plus longues (20 mots).
+LONGUEUR_MAX_PHRASE = 160
+NIVEAUX = ("facile", "moyen", "difficile")
 LONGUEUR_MAX_EXPLICATION_VERDICT = 200
 JETONS_PHRASE = 60
 JETONS_EVALUATION = 90
@@ -132,7 +134,11 @@ def analyser_paire(brut: str) -> tuple[str, str] | None:
 
 
 async def generer_exercice(
-    ollama: OllamaClient, terme: str, traduction: str, deja_vues: list[str] | None = None
+    ollama: OllamaClient,
+    terme: str,
+    traduction: str,
+    deja_vues: list[str] | None = None,
+    niveau: str = "moyen",
 ) -> tuple[str, str]:
     """Phrase française contenant le sens du mot, et sa traduction anglaise qui emploie le mot.
 
@@ -148,7 +154,11 @@ async def generer_exercice(
         else ""
     )
     prompt = prompts["consigne"].format(
-        mot=terme, traduction=traduction, mot_fr=mot_fr, a_eviter=a_eviter
+        mot=terme,
+        traduction=traduction,
+        mot_fr=mot_fr,
+        a_eviter=a_eviter,
+        niveau=prompts["niveaux"][niveau if niveau in NIVEAUX else "moyen"],
     )
     secours: tuple[str, str] | None = None
     for tentative in range(1, ESSAIS_EXERCICE + 1):

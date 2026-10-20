@@ -247,6 +247,15 @@ void main() {
       }
     });
 
+    test('réglages : niveau des phrases lu et écrit, moyen par défaut', () {
+      expect(const Reglages().niveauPhrases, 'moyen');
+      expect(Reglages.fromJson(const {}).niveauPhrases, 'moyen'); // serveur d'avant
+      final facile = Reglages.fromJson(const {'niveau_phrases': 'facile'});
+      expect(facile.niveauPhrases, 'facile');
+      expect(facile.toJson()['niveau_phrases'], 'facile');
+      expect(facile.copyWith(niveauPhrases: 'difficile').difference(facile), {'niveau_phrases': 'difficile'});
+    });
+
     test('réglages : intervalle et plage lus et écrits', () {
       final r = Reglages.fromJson({
         'intervalle_notifications_min': 30,

@@ -1,9 +1,9 @@
-name: lyrics_vocab
-description: "Lyrics & Vocab — apprends l'anglais avec tes chansons."
+﻿name: lyrics_vocab
+description: "Lyrics & Vocab â€” apprends l'anglais avec tes chansons."
 publish_to: 'none'
 
-# versionName+versionCode : augmenter à chaque build de l'APK (AND-15).
-version: 1.0.0+3
+# versionName+versionCode : augmenter Ã  chaque build de l'APK (AND-15).
+version: 1.0.0+4
 
 environment:
   sdk: ^3.9.2
@@ -37,7 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    # Polices embarquées (DES-07, DES-12), licence SIL OFL 1.1 (assets/fonts/OFL-*.txt).
+    # Polices embarquÃ©es (DES-07, DES-12), licence SIL OFL 1.1 (assets/fonts/OFL-*.txt).
     - family: Bricolage Grotesque
       fonts:
         - asset: assets/fonts/BricolageGrotesque-SemiBold.ttf

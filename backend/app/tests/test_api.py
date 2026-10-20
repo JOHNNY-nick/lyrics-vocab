@@ -337,6 +337,7 @@ def test_reglages(client):
         "notifications_fin": "21:00",
         "mots_par_session": 20,
         "mode_revision": "rappel",
+        "niveau_phrases": "moyen",
         "heure_changement_jour": "04:00",
         "sync_wifi_seulement": False,
     }

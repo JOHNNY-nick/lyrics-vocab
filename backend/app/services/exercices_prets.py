@@ -13,7 +13,7 @@ from sqlalchemy import or_, select
 from app.core.errors import ErreurApi
 from app.core.logging import journaliser
 from app.models import Mot, Revision
-from app.services import ai_exercise
+from app.services import ai_exercise, reglages
 from app.services.enrichissement import Services
 
 INTERVALLE_S = 600
@@ -61,6 +61,7 @@ async def preparer(services: Services) -> int:
     if not await services.ollama.disponible():
         return 0
     with services.fabrique() as session:
+        niveau = reglages.obtenir(session).niveau_phrases
         cibles = [
             (r.id, m.terme, m.traduction_fr, [e["en"] for e in (m.exemples or [])])
             for r, m in a_preparer(session)
@@ -69,7 +70,7 @@ async def preparer(services: Services) -> int:
     for revision_id, terme, traduction, deja_vues in cibles:
         try:
             phrase, reference = await ai_exercise.generer_exercice(
-                services.ollama, terme, traduction, deja_vues
+                services.ollama, terme, traduction, deja_vues, niveau
             )
         except ErreurApi:
             continue
@@ -77,6 +78,9 @@ async def preparer(services: Services) -> int:
             revision = session.get(Revision, revision_id)
             # La révision a pu être répondue ou servie pendant la génération.
             if revision is None or revision.statut != "planifiee" or phrase_prete(revision):
+                continue
+            # Niveau changé pendant la génération : la phrase n'est plus au bon niveau.
+            if reglages.obtenir(session).niveau_phrases != niveau:
                 continue
             revision.phrase_source = phrase
             revision.reference_en = reference

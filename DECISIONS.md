@@ -171,6 +171,14 @@ Demande de l'utilisateur : une version complètement fonctionnelle, en s'autoris
 | Web : iPhone | L'abonnement est pris par la page de lancement (GitHub Pages, adresse fixe, `iphone/sw.js`, `manifest.json`), qui le transmet à l'application dans le fragment (`#code=…&abo=…`) ; l'application le renvoie au PC à chaque ouverture. Le toucher rouvre la page de lancement avec `?mot=ID`, qui ouvre la fiche. | Par le tunnel, l'origine change à chaque démarrage du PC : un abonnement pris par l'application deviendrait inutilisable. |
 | Page de lancement | Vérifie le code auprès du PC (`POST /api/acces/verifier`, corps en texte brut : pas de prévol CORS ; réponse `Access-Control-Allow-Origin: *`, avec la clé VAPID si le code est bon) avant d'ouvrir l'application ; code refusé → saisie de nouveau. | Un code mal tapé était renvoyé à chaque ouverture sans moyen de le corriger (« Changer de code » n'apparaissait qu'en cas d'échec réseau). |
 
+## Niveau des phrases d'exercice (2026-10-20)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Réglage | Réglages → Révisions → **Niveau des phrases** : facile, moyen (défaut, niveau d'origine), difficile (`reglage.niveau_phrases`, migration 0007). Facultatif dans `PUT /api/reglages` : un client qui ne le connaît pas ne le remet pas à « moyen ». | Demande de l'utilisateur : phrases parfois trop difficiles. |
+| Consigne | `[exercice.niveaux]` dans `prompts.toml` (`exercice-v2`) : facile = 8 mots au plus, une proposition, présent, vocabulaire A1-A2 ; moyen = 15 mots, vie courante ; difficile = 20 mots, temps variés, tournure idiomatique possible (B2-C1). Longueur maximale acceptée portée à 160 caractères. | La longueur et la grammaire font l'essentiel de la difficulté ; le mot à employer reste imposé. |
+| Phrases préparées | Un changement de niveau efface les phrases préparées à l'avance et pas encore répondues ; la tâche de fond les réécrit au nouveau niveau. L'application oublie aussi celles qu'elle avait demandées pour les cartes suivantes. | Sinon l'ancien niveau resterait jusqu'au lendemain. |
+
 ## Plusieurs utilisateurs pour les tests entre amis (2026-10-13)
 
 | Sujet | Décision | Raison |

@@ -1,5 +1,11 @@
 # Notes de version
 
+## 1.0.0 (mise à jour du 2026-10-20)
+
+- Réglages → Révisions → **Niveau des phrases** : facile, moyen, difficile (migration `0007`, consigne `exercice-v2`). Les phrases préparées à l'avance sont réécrites au nouveau niveau.
+- Dictée Android : cause de l'échec affichée, nouvel essai automatique, variante d'anglais installée.
+- Backend et tunnel relancés automatiquement (toutes les 5 min) s'ils s'arrêtent.
+
 ## 1.0.0 (mise à jour du 2026-10-14)
 
 **Notifications**

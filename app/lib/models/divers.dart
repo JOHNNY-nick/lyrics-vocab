@@ -75,6 +75,7 @@ class Reglages {
     this.notificationsFin = '21:00',
     this.motsParSession = 20,
     this.modeRevision = 'rappel',
+    this.niveauPhrases = 'moyen',
     this.heureChangementJour = '04:00',
     this.syncWifiSeulement = false,
   });
@@ -94,6 +95,9 @@ class Reglages {
   /// Toutes les heures de rappel de la journée, dans l'ordre.
   List<String> get heuresRappel => {heureRappel, ...heuresRappelSup}.toList()..sort();
   final String modeRevision;
+
+  /// Niveau des phrases à traduire dans les exercices : facile, moyen ou difficile.
+  final String niveauPhrases;
   final String heureChangementJour;
   final bool syncWifiSeulement;
 
@@ -108,6 +112,7 @@ class Reglages {
     ],
     motsParSession: lireEntier(json['mots_par_session'], 20),
     modeRevision: json['mode_revision'] as String? ?? 'rappel',
+    niveauPhrases: json['niveau_phrases'] as String? ?? 'moyen',
     heureChangementJour: (json['heure_changement_jour'] as String? ?? '04:00').substring(0, 5),
     syncWifiSeulement: json['sync_wifi_seulement'] as bool? ?? false,
   );
@@ -121,6 +126,7 @@ class Reglages {
     'notifications_fin': notificationsFin,
     'mots_par_session': motsParSession,
     'mode_revision': modeRevision,
+    'niveau_phrases': niveauPhrases,
     'heure_changement_jour': heureChangementJour,
     'sync_wifi_seulement': syncWifiSeulement,
   };
@@ -144,6 +150,7 @@ class Reglages {
     String? notificationsFin,
     int? motsParSession,
     String? modeRevision,
+    String? niveauPhrases,
     String? heureChangementJour,
     bool? syncWifiSeulement,
   }) => Reglages(
@@ -155,6 +162,7 @@ class Reglages {
     notificationsFin: notificationsFin ?? this.notificationsFin,
     motsParSession: motsParSession ?? this.motsParSession,
     modeRevision: modeRevision ?? this.modeRevision,
+    niveauPhrases: niveauPhrases ?? this.niveauPhrases,
     heureChangementJour: heureChangementJour ?? this.heureChangementJour,
     syncWifiSeulement: syncWifiSeulement ?? this.syncWifiSeulement,
   );

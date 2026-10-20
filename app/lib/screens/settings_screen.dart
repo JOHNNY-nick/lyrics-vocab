@@ -337,6 +337,19 @@ class _SectionRevisions extends ConsumerWidget {
             ),
           ),
           _Ligne(
+            libelle: S.niveauPhrases,
+            sousTitre: S.sousTitreNiveauPhrases,
+            controle: _Choix(
+              options: const {
+                'facile': S.niveauFacile,
+                'moyen': S.niveauMoyen,
+                'difficile': S.niveauDifficile,
+              },
+              valeur: reglages.niveauPhrases,
+              onChanged: (v) => modifier(reglages.copyWith(niveauPhrases: v)),
+            ),
+          ),
+          _Ligne(
             libelle: S.heureChangementJour,
             controle: _BoutonHeure(
               libelle: S.heureChangementJour,

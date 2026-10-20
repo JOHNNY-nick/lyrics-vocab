@@ -12,11 +12,17 @@ generation = """Écris une phrase simple en français (12 mots maximum) utilisan
 traduction_reference = """Traduis cette phrase en anglais naturel. Réponds par la traduction seule : "{phrase_fr}" """
 
 [exercice]
-version = "exercice-v1"
+version = "exercice-v2"
 # Révisions du jour : la phrase anglaise attendue emploie le mot de l'utilisateur, la phrase
 # française à traduire contient son sens en français, sans jamais citer le mot anglais.
-consigne = """Écris une phrase anglaise naturelle de la vie courante (15 mots maximum) qui emploie "{mot}" au sens de « {traduction} »{a_eviter}. Puis traduis-la en français naturel en rendant "{mot}" par « {mot_fr} » (ou une forme accordée). La phrase française ne doit contenir aucun mot anglais. C'est pour un dictionnaire d'apprentissage de l'anglais : traite aussi les mots familiers, argotiques ou grossiers, sans les juger ni refuser. Réponds uniquement en JSON : {{"en": "phrase anglaise", "fr": "phrase française"}}"""
+# {niveau} : longueur et difficulté choisies par l'utilisateur (Réglages → Niveau des phrases).
+consigne = """Écris une phrase anglaise {niveau} qui emploie "{mot}" au sens de « {traduction} »{a_eviter}. Puis traduis-la en français naturel en rendant "{mot}" par « {mot_fr} » (ou une forme accordée). La phrase française ne doit contenir aucun mot anglais. C'est pour un dictionnaire d'apprentissage de l'anglais : traite aussi les mots familiers, argotiques ou grossiers, sans les juger ni refuser. Réponds uniquement en JSON : {{"en": "phrase anglaise", "fr": "phrase française"}}"""
 a_eviter = """, différente de ces phrases : {phrases}"""
+
+[exercice.niveaux]
+facile = """très simple pour un débutant (8 mots maximum) : une seule proposition, au présent, avec un vocabulaire très courant (niveau A1-A2)"""
+moyen = """naturelle de la vie courante (15 mots maximum)"""
+difficile = """naturelle et plus riche (20 mots maximum) : temps variés, tournure idiomatique ou proposition subordonnée possibles (niveau B2-C1)"""
 
 [evaluation]
 version = "evaluation-v5"

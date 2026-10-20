@@ -408,6 +408,22 @@ void main() {
     await arreter(tester);
   });
 
+  testWidgets('réglages : niveau des phrases au choix, envoyé au PC', (tester) async {
+    final banc = await preparerBanc();
+    await lancer(tester, banc);
+    await tester.tap(find.text(S.navReglages).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.niveauPhrases), findsOneWidget);
+    await tester.ensureVisible(find.text(S.niveauFacile));
+    await tester.tap(find.text(S.niveauFacile));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(banc.cache.reglages().niveauPhrases, 'facile');
+    final envoi = banc.cache.file().where((o) => o.type == 'reglage.modifier').last;
+    expect(envoi.donnees['niveau_phrases'], 'facile');
+    await arreter(tester);
+  });
+
   testWidgets('révisions (PWA) : une réponse non reçue par le PC est renvoyée, comptée une fois', (
     tester,
   ) async {

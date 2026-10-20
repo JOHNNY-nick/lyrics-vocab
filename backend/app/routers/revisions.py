@@ -136,7 +136,11 @@ async def creer_exercice(
     if revision.reference_en:
         deja_vues.append(revision.reference_en)  # « Nouvelle phrase » : pas la même
     phrase, reference = await ai_exercise.generer_exercice(
-        conteneur.ollama, mot.terme, mot.traduction_fr, deja_vues
+        conteneur.ollama,
+        mot.terme,
+        mot.traduction_fr,
+        deja_vues,
+        reglages.obtenir(session).niveau_phrases,
     )
     revision.mode = "production"
     revision.phrase_source = phrase
