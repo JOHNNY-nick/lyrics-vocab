@@ -114,7 +114,7 @@ L'exercice a besoin du PC (c'est l'IA du PC qui écrit et corrige les phrases) :
 | Section | Ce que tu peux régler |
 | --- | --- |
 | Artistes | Tes artistes préférés et leur ordre |
-| Révisions | Nombre de mots par session (5 à 100), mode Rappel ou Mélange, **niveau des phrases** des exercices (Facile : phrases courtes au présent ; Moyen ; Difficile : phrases plus longues et tournures idiomatiques), heure de changement de jour (avant 4 h du matin, on est encore la veille), option « Facile » |
+| Révisions | Nombre de mots par session (5 à 100), mode Rappel ou Mélange, **niveau des phrases** des exercices (aussi sur l'écran « Révisions du jour », sous « Commencer ») (Facile : phrases courtes au présent ; Moyen ; Difficile : phrases plus longues et tournures idiomatiques), heure de changement de jour (avant 4 h du matin, on est encore la veille), option « Facile » |
 | Notifications | **Un mot au hasard** → **Configurer** : activer ou non, **intervalle au choix** de 15 min à 24 h (boutons − et +, ou 15 min, 30 min, 1 h, 2 h, 4 h), **plage horaire** (« Entre 09:00 et 21:00 » par défaut ; même heure de début et de fin : toute la journée), **notification d'essai** ; sur le téléphone, autorisation des notifications ; sur le web, « Recevoir les notifications ici » |
 | Synchronisation (téléphone) | Wi-Fi seulement, « Synchroniser maintenant », dernière synchronisation, actions en attente, liste « À examiner » |
 | Serveur (téléphone) | Adresse du PC, avec le bouton « Tester » |

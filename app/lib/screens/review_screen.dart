@@ -234,6 +234,8 @@ class _Accueil extends ConsumerWidget {
                 Text(S.motsAReviser(total), style: Textes.titreCarte.copyWith(color: c.encre)),
                 const SizedBox(height: Espaces.e4),
                 Text(S.dureeEstimee(minutes), style: Textes.corps.copyWith(color: c.texteSecondaire)),
+                const SizedBox(height: Espaces.e16),
+                const _ChoixNiveau(),
                 if (file.enAttente > 0) ...[
                   const SizedBox(height: Espaces.e14),
                   Align(
@@ -752,6 +754,50 @@ class _AvisNonEnvoyees extends StatelessWidget {
         textAlign: TextAlign.center,
         style: Textes.legende.copyWith(color: c.texteSecondaire),
       ),
+    );
+  }
+}
+
+/// Niveau des phrases à traduire, choisi juste avant de commencer (même réglage que dans
+/// Réglages → Révisions).
+class _ChoixNiveau extends ConsumerWidget {
+  const _ChoixNiveau();
+
+  static const _niveaux = {'facile': S.niveauFacile, 'moyen': S.niveauMoyen, 'difficile': S.niveauDifficile};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.couleurs;
+    final reglages = ref.watch(reglagesProvider).valueOrNull;
+    if (reglages == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(S.niveauPhrases, style: Textes.libelleCarte.copyWith(color: c.texteSecondaire)),
+        const SizedBox(height: Espaces.e8),
+        Wrap(
+          spacing: Espaces.e8,
+          runSpacing: Espaces.e8,
+          children: [
+            for (final e in _niveaux.entries)
+              PastilleFiltre(
+                libelle: e.value,
+                fond: c.lavande,
+                actif: e.key == reglages.niveauPhrases,
+                onTap: () async {
+                  if (e.key == reglages.niveauPhrases) return;
+                  try {
+                    await ref
+                        .read(reglagesProvider.notifier)
+                        .modifier(reglages.copyWith(niveauPhrases: e.key));
+                  } on Exception {
+                    if (context.mounted) afficherMessage(context, S.serveurMuet);
+                  }
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

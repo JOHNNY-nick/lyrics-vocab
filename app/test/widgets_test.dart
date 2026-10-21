@@ -408,6 +408,23 @@ void main() {
     await arreter(tester);
   });
 
+  testWidgets('révisions du jour : niveau des phrases choisi avant de commencer', (tester) async {
+    final banc = await preparerBanc();
+    final mot = (await banc.depot.creerMot('lowkey')).mot;
+    await ajouterExtrait(banc, mot.id);
+    await lancer(tester, banc);
+    expect(find.text(S.commencer), findsOneWidget);
+    expect(find.text(S.niveauPhrases), findsOneWidget);
+    expect(find.text(S.niveauMoyen), findsOneWidget);
+    await tester.tap(find.text(S.niveauFacile));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(banc.cache.reglages().niveauPhrases, 'facile');
+    final actif = tester.widget<PastilleFiltre>(find.widgetWithText(PastilleFiltre, S.niveauFacile));
+    expect(actif.actif, isTrue);
+    await arreter(tester);
+  });
+
   testWidgets('réglages : niveau des phrases au choix, envoyé au PC', (tester) async {
     final banc = await preparerBanc();
     await lancer(tester, banc);
