@@ -261,7 +261,7 @@ Modifier `OLLAMA_MODEL` ou la clé dans `.env`, redémarrer la tâche du backend
 2. Console Tailscale (https://login.tailscale.com/admin/machines) → appareil **desktop-jd3qf3s** → **⋯ → Share** → inviter l'ami par e-mail ou par lien (gratuit).
 3. Lui envoyer `lyrics-vocab.apk` et le guide `Docs/GUIDE_AMIS.md`.
 
-**Sans Tailscale (tunnel Cloudflare gratuit, déjà en service)** : la tâche planifiée « Lyrics Vocab Tunnel » lance `scripts/tunnel.ps1` à l'ouverture de session ; l'adresse `https://….trycloudflare.com` change à chaque démarrage et est publiée sur la branche `adresse` du dépôt, où l'application la retrouve seule. Chaque ami a besoin d'un code d'invitation :
+**Sans Tailscale** : depuis le 2026-10-21, Tailscale Funnel ouvre l'adresse https://desktop-jd3qf3s.tail971f32.ts.net à Internet (`tailscale funnel --bg --https=443 http://127.0.0.1:8001`, vérifier avec `tailscale funnel status`) ; un code d'invitation y est demandé à tout appareil sans Tailscale. Le tunnel Cloudflare reste en secours : la tâche planifiée « Lyrics Vocab Tunnel » lance `scripts/tunnel.ps1` à l'ouverture de session ; l'adresse `https://….trycloudflare.com` change à chaque démarrage et est publiée sur la branche `adresse` du dépôt, où l'application la retrouve seule. Chaque ami a besoin d'un code d'invitation :
 
 ```powershell
 cd C:\lyrics-vocab\depot\backend

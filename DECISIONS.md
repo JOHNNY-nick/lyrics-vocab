@@ -171,6 +171,15 @@ Demande de l'utilisateur : une version complètement fonctionnelle, en s'autoris
 | Web : iPhone | L'abonnement est pris par la page de lancement (GitHub Pages, adresse fixe, `iphone/sw.js`, `manifest.json`), qui le transmet à l'application dans le fragment (`#code=…&abo=…`) ; l'application le renvoie au PC à chaque ouverture. Le toucher rouvre la page de lancement avec `?mot=ID`, qui ouvre la fiche. | Par le tunnel, l'origine change à chaque démarrage du PC : un abonnement pris par l'application deviendrait inutilisable. |
 | Page de lancement | Vérifie le code auprès du PC (`POST /api/acces/verifier`, corps en texte brut : pas de prévol CORS ; réponse `Access-Control-Allow-Origin: *`, avec la clé VAPID si le code est bon) avant d'ouvrir l'application ; code refusé → saisie de nouveau. | Un code mal tapé était renvoyé à chaque ouverture sans moyen de le corriger (« Changer de code » n'apparaissait qu'en cas d'échec réseau). |
 
+## Accès depuis Internet par Tailscale Funnel (2026-10-21)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Voie principale | `tailscale funnel --bg --https=443 http://127.0.0.1:8001` : une seule adresse fixe, https://desktop-jd3qf3s.tail971f32.ts.net, pour le tailnet et pour Internet, sur le port 443. Le tunnel Cloudflare ne sert plus qu'en secours (`scripts/tunnel.ps1` publie l'adresse Funnel quand elle répond). | Le réseau du PC bloquait le port 7844 du tunnel Cloudflare (puis 8443) : seuls 443 et 80 passaient. Plus d'adresse qui change. |
+| Deux ports | Le backend écoute sur 8000 (le PC lui-même) et 8001 (Tailscale et Internet), dans un seul processus (`python -m app.serveur`). | Le PC garde son accès direct ; tout ce qui vient de l'extérieur passe par le port 8001. |
+| Contrôle | Port 8001 : code d'invitation exigé, sauf requête portant une identité Tailscale sans `Tailscale-Funnel-Request` ni `Cf-Ray` (appareil du tailnet). Vérifié le 2026-10-21 avec un serveur d'écho : Tailscale efface les en-têtes Tailscale-* envoyés par le client, marque les visiteurs Funnel et ajoute la vraie identité aux appareils du tailnet. | En cas de doute, un code est demandé, jamais l'accès donné. |
+| Applications | Le code peut être demandé sur l'adresse Tailscale (téléphone sans Tailscale) ; la page de lancement iPhone accepte l'adresse Funnel ; la PWA ouverte par elle garde les notifications par la page de lancement. | Une même adresse sert aux deux cas. |
+
 ## Niveau des phrases d'exercice (2026-10-20)
 
 | Sujet | Décision | Raison |
