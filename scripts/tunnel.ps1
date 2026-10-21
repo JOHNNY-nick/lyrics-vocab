@@ -20,6 +20,7 @@ $Journaux = "$Racine/logs"
 $Sortie = "$Journaux/cloudflared.log"
 New-Item -ItemType Directory -Force $Journaux, "$Racine/tunnel" | Out-Null
 $Publiee = $null  # adresse publiée sur GitHub par ce script
+$EchecsFunnel = 0  # échecs d'affilée de Funnel vu depuis Internet
 
 function Journal([string]$Message) {
     Add-Content -Path "$Journaux/tunnel.log" -Encoding utf8 `
@@ -63,6 +64,22 @@ function AdresseFunnel {
     return $null
 }
 
+# L'adresse Funnel vue depuis Internet. Sur le PC, le nom se résout par le tailnet, sans
+# passer par Funnel : l'adresse publique est demandée à un DNS public (dns.google), puis la
+# requête passe par ce relais de Tailscale, comme pour un visiteur.
+function FunnelRepondDepuisInternet([string]$Url) {
+    try {
+        $Hote = ([Uri]$Url).Host
+        $Dns = Invoke-RestMethod "https://dns.google/resolve?name=$Hote&type=A" -TimeoutSec 15
+        $Ips = @($Dns.Answer | Where-Object { $_.type -eq 1 } | ForEach-Object { $_.data })
+        foreach ($Ip in ($Ips | Select-Object -First 2)) {
+            $Code = & curl.exe -s -m 20 --resolve "${Hote}:443:$Ip" -o NUL -w "%{http_code}" "$Url/api/health"
+            if ($Code -eq "200") { return $true }
+        }
+    } catch {}
+    return $false
+}
+
 function ArreterCloudflared {
     Get-Process cloudflared -ErrorAction SilentlyContinue | ForEach-Object {
         Journal "arrêt de cloudflared (processus $($_.Id))"
@@ -72,12 +89,23 @@ function ArreterCloudflared {
 
 while ($true) {
     # --- 1. Tailscale Funnel : adresse fixe, rien à recréer ----------------------------------
+    # Vérifié chaque minute depuis Internet ; après 3 échecs d'affilée (environ 3 min), le
+    # tunnel Cloudflare prend le relais. Un échec ne compte pas quand c'est le backend qui ne
+    # répond pas (Funnel n'y est pour rien).
     $Funnel = AdresseFunnel
-    if ($Funnel -and (Repond $Funnel)) {
-        ArreterCloudflared
-        if ($Publiee -ne $Funnel -and (Publier $Funnel)) { $Publiee = $Funnel }
-        Start-Sleep -Seconds 60
-        continue
+    if ($Funnel) {
+        if (FunnelRepondDepuisInternet $Funnel) {
+            $EchecsFunnel = 0
+        } elseif (Repond "http://127.0.0.1:8000") {
+            $EchecsFunnel++
+        }
+        if ($EchecsFunnel -lt 3) {
+            ArreterCloudflared
+            if ($Publiee -ne $Funnel -and (Publier $Funnel)) { $Publiee = $Funnel }
+            Start-Sleep -Seconds 60
+            continue
+        }
+        Journal "Funnel injoignable depuis Internet : tunnel Cloudflare en secours"
     }
 
     # --- 2. Tunnel Cloudflare ---------------------------------------------------------------
@@ -112,7 +140,11 @@ while ($true) {
     while ($Url -and -not $Processus.HasExited -and $Echecs -lt 3) {
         Start-Sleep -Seconds 60
         $Funnel = AdresseFunnel
-        if ($Funnel -and (Repond $Funnel)) { Journal "Funnel disponible : abandon du tunnel"; break }
+        if ($Funnel -and (FunnelRepondDepuisInternet $Funnel)) {
+            Journal "Funnel de nouveau joignable : abandon du tunnel"
+            $EchecsFunnel = 0
+            break
+        }
         if (Repond $Url) {
             $Echecs = 0
             if ($Publiee -ne $Url -and (Publier $Url)) { $Publiee = $Url }  # GitHub indisponible au démarrage
