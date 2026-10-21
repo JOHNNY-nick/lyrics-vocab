@@ -1,13 +1,19 @@
 """Accès depuis Internet : un code d'invitation par ami.
 
-Deux voies publiques : le tunnel Cloudflare (trycloudflare), dont les requêtes portent l'en-tête
-Cf-Ray (ajouté par Cloudflare, impossible à retirer), et Tailscale Funnel, qui arrive sur un
-port à part du backend (PORT_PUBLIC, 8001 : `tailscale funnel` n'y mène que les visiteurs
-d'Internet ; l'accès Tailscale reste sur le port 8000). Le port d'arrivée ne se falsifie pas,
-contrairement à un en-tête. L'en-tête Tailscale-User-Login n'est pas fiable par ces voies (il
-peut être envoyé par n'importe qui) : il y est ignoré. Ces requêtes doivent présenter un code
-d'invitation (en-tête X-Code-Acces) : le code désigne le compte, donc la base, de l'ami. Les
-codes sont créés par scripts/utilisateurs.py et stockés hachés (SHA-256) hors du dépôt.
+Deux voies publiques, qui arrivent toutes deux sur le port public du backend (PORT_PUBLIC,
+8001 ; le PC lui-même reste sur le port 8000) :
+- Tailscale Funnel sur le port 443 (`tailscale funnel --bg --https=443 http://127.0.0.1:8001`) :
+  une seule adresse, https://<pc>.<tailnet>.ts.net, pour Internet et pour le tailnet ;
+- le tunnel Cloudflare (trycloudflare), en secours ; ses requêtes portent l'en-tête Cf-Ray.
+
+Sur le port public, un code d'invitation (en-tête X-Code-Acces) est exigé, sauf pour une requête
+qui porte une identité Tailscale (Tailscale-User-Login) sans marque Funnel ni Cf-Ray : un
+appareil du tailnet. Vérifié le 2026-10-21 : `tailscale serve`/`funnel` efface les en-têtes
+Tailscale-* envoyés par le client, ajoute Tailscale-Funnel-Request: ?1 aux visiteurs d'Internet
+et la vraie identité aux appareils du tailnet. Toute requête sans identité certaine est
+traitée comme venue d'Internet : en cas de doute, un code est demandé, jamais l'accès donné.
+Le code désigne le compte, donc la base, de l'ami ; les codes sont créés par
+scripts/utilisateurs.py et stockés hachés (SHA-256) hors du dépôt.
 """
 
 import hashlib
@@ -19,6 +25,8 @@ from pathlib import Path
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 EN_TETE_TUNNEL = "cf-ray"
+EN_TETE_FUNNEL = "tailscale-funnel-request"
+EN_TETE_IDENTITE = "tailscale-user-login"
 EN_TETE_CODE = "x-code-acces"
 # Sans code : savoir que le serveur répond, vérifier un code (page de lancement iPhone).
 CHEMINS_LIBRES = ("/api/health", "/api/acces/verifier")
@@ -81,11 +89,15 @@ def entetes(scope: Scope) -> dict[str, str]:
 
 
 def par_internet(scope: Scope, port_public: int = 0) -> bool:
-    """Requête venue d'Internet : tunnel Cloudflare (Cf-Ray) ou Tailscale Funnel (port public)."""
+    """Requête venue d'Internet (un code est exigé) : tunnel Cloudflare, visiteur Funnel, ou
+    toute requête du port public sans identité Tailscale."""
+    noms = {cle.decode("latin-1").lower() for cle, _ in scope["headers"]}
+    if EN_TETE_TUNNEL in noms or EN_TETE_FUNNEL in noms:
+        return True
     serveur = scope.get("server")
     if port_public and serveur and serveur[1] == port_public:
-        return True
-    return any(cle.decode("latin-1").lower() == EN_TETE_TUNNEL for cle, _ in scope["headers"])
+        return EN_TETE_IDENTITE not in noms
+    return False
 
 
 def requete_par_internet(request) -> bool:

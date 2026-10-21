@@ -31,13 +31,11 @@ const adresseLanceur = String.fromEnvironment(
   defaultValue: 'https://johnny-nick.github.io/lyrics-vocab/',
 );
 
-/// Port public de Tailscale Funnel (accès depuis Internet, comme le tunnel Cloudflare).
-const portFunnel = 8443;
-
-/// Adresse publique (tunnel Cloudflare ou Tailscale Funnel) : un code d'invitation y est
-/// demandé ; l'accès par Tailscale (port 443) identifie déjà l'appareil.
+/// Adresse où un code d'invitation peut être demandé : tunnel Cloudflare, ou adresse
+/// Tailscale (« https://pc.tailnet.ts.net »), ouverte à Internet par Tailscale Funnel : sans
+/// Tailscale sur l'appareil, le PC demande un code ; avec Tailscale, il l'identifie.
 bool adressePublique(Uri? uri) =>
-    uri != null && (uri.host.endsWith('.trycloudflare.com') || uri.port == portFunnel);
+    uri != null && (uri.host.endsWith('.trycloudflare.com') || uri.host.endsWith('.ts.net'));
 
 /// Le serveur demande un code d'invitation (accès par le tunnel).
 const codeAccesRequis = 'code_acces_requis';

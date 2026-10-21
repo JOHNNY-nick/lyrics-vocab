@@ -129,10 +129,9 @@ void main() {
     });
   });
 
-  test('adresses publiques (code demandé) : tunnel et Tailscale Funnel, pas Tailscale', () {
+  test('adresses où un code peut être demandé : tunnel et adresse Tailscale (Funnel)', () {
     expect(adressePublique(Uri.parse('https://abc-def.trycloudflare.com/api')), isTrue);
-    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net:8443/api')), isTrue);
-    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net/api')), isFalse);
+    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net/api')), isTrue);
     expect(adressePublique(Uri.parse('http://127.0.0.1:8000/api')), isFalse);
   });
 

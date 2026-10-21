@@ -1,7 +1,7 @@
 ﻿# Accès depuis Internet pour les amis sans Tailscale ; adresse publiée sur la branche
 # « adresse » du dépôt GitHub (adresse.json), que l'application lit quand le PC ne répond plus.
-# 1. Tailscale Funnel (adresse fixe https://<pc>.<tailnet>.ts.net:8443, port 443 du réseau :
-#    passe partout) : `tailscale funnel --bg --https=8443 http://127.0.0.1:8001`.
+# 1. Tailscale Funnel (adresse fixe https://<pc>.<tailnet>.ts.net, port 443 : passe partout,
+#    même pour le tailnet) : `tailscale funnel --bg --https=443 http://127.0.0.1:8001`.
 # 2. À défaut, tunnel Cloudflare gratuit (trycloudflare), dont l'adresse change à chaque
 #    démarrage et qui a besoin du port 7844 (bloqué par certains réseaux).
 # Les deux arrivent sur le port public du backend (8001), où un code d'invitation est exigé.
@@ -11,7 +11,7 @@ param(
     [string]$Racine = "C:/lyrics-vocab",
     [string]$Depot = "JOHNNY-nick/lyrics-vocab",
     [int]$PortPublic = 8001,
-    [int]$PortFunnel = 8443
+    [int]$PortFunnel = 443
 )
 
 $Exe = "$Racine/outils/cloudflared/cloudflared.exe"
@@ -50,14 +50,15 @@ function Repond([string]$Url) {
     }
 }
 
-# Adresse Funnel si Tailscale tourne et que le Funnel est configuré sur le port 8443.
+# Adresse Funnel si Tailscale tourne et que le Funnel est ouvert sur le port 443.
 function AdresseFunnel {
     try {
         $Etat = & tailscale status --json 2>$null | ConvertFrom-Json
+        if ($Etat.BackendState -ne "Running") { return $null }
+        $Nom = $Etat.Self.DNSName.TrimEnd('.')
+        $Suffixe = if ($PortFunnel -eq 443) { "" } else { ":$PortFunnel" }
         $Config = (& tailscale funnel status 2>$null) -join "`n"
-        if ($Etat.BackendState -eq "Running" -and $Config -match ":$PortFunnel" -and $Config -match "Funnel on") {
-            return "https://$($Etat.Self.DNSName.TrimEnd('.')):$PortFunnel"
-        }
+        if ($Config -match [regex]::Escape("https://$Nom$Suffixe (Funnel on)")) { return "https://$Nom$Suffixe" }
     } catch {}
     return $null
 }

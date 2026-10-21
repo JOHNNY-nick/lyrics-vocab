@@ -1,8 +1,9 @@
 """Lance le backend sur deux ports dans un seul processus (tâches de fond lancées une fois).
 
-- 8000 : le PC lui-même et Tailscale (`tailscale serve` → identité Tailscale) ;
-- PORT_PUBLIC (8001) : Internet par Tailscale Funnel (`tailscale funnel --https=8443`) ; tout ce
-  qui arrive ici doit présenter un code d'invitation (app/core/codes_acces.py).
+- 8000 : le PC lui-même (navigateur, scripts, notifications Windows) ;
+- PORT_PUBLIC (8001) : Tailscale (`tailscale funnel --bg --https=443 http://127.0.0.1:8001`,
+  Internet et tailnet) et le tunnel Cloudflare ; un code d'invitation y est exigé, sauf pour
+  un appareil du tailnet (identité Tailscale) : app/core/codes_acces.py.
 
 Usage (depuis backend/) : python -m app.serveur
 """

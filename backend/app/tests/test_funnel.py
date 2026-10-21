@@ -11,14 +11,28 @@ from app.main import creer_app
 PROPRIETAIRE = "moi@example.com"
 
 
-def test_port_public_ou_tunnel_reconnus():
-    assert par_internet({"server": ("127.0.0.1", 8001), "headers": []}, 8001)
-    assert not par_internet({"server": ("127.0.0.1", 8000), "headers": []}, 8001)
-    assert par_internet({"server": ("127.0.0.1", 8000), "headers": [(b"Cf-Ray", b"x")]}, 8001)
-    assert not par_internet({"server": ("127.0.0.1", 8001), "headers": []}, 0)  # désactivé
+def _requete(port: int, *entetes: tuple[bytes, bytes]) -> dict:
+    return {"server": ("127.0.0.1", port), "headers": list(entetes)}
 
 
-def test_funnel_code_obligatoire_et_identite_tailscale_ignoree(
+IDENTITE = (b"Tailscale-User-Login", b"moi@example.com")
+FUNNEL = (b"Tailscale-Funnel-Request", b"?1")
+
+
+def test_voies_reconnues():
+    # Port public : code exigé, sauf identité Tailscale sans marque Funnel (appareil du tailnet).
+    assert par_internet(_requete(8001), 8001)
+    assert not par_internet(_requete(8001, IDENTITE), 8001)
+    assert par_internet(_requete(8001, IDENTITE, FUNNEL), 8001)
+    assert par_internet(_requete(8001, IDENTITE, (b"Cf-Ray", b"x")), 8001)
+    # Port local (le PC) : inchangé.
+    assert not par_internet(_requete(8000), 8001)
+    assert par_internet(_requete(8000, (b"Cf-Ray", b"x")), 8001)
+    assert par_internet(_requete(8000, FUNNEL), 8001)
+    assert not par_internet(_requete(8001), 0)  # second port désactivé
+
+
+def test_funnel_code_obligatoire_sauf_appareil_du_tailnet(
     parametres, services, base_vide, tmp_path
 ):
     fichier = tmp_path / "codes.json"
@@ -36,9 +50,19 @@ def test_funnel_code_obligatoire_et_identite_tailscale_ignoree(
             assert public.get("/api/health").status_code == 200
             refuse = public.get("/api/mots")
             assert refuse.status_code == 401 and refuse.json()["code"] == "code_acces_requis"
-            # Un visiteur qui se fait passer pour le propriétaire n'obtient rien.
-            usurpe = public.get("/api/mots", headers={"Tailscale-User-Login": PROPRIETAIRE})
-            assert usurpe.status_code == 401
+            # Visiteur Funnel : Tailscale efface toute identité envoyée et ajoute sa marque.
+            visiteur = public.get(
+                "/api/mots",
+                headers={"Tailscale-User-Login": PROPRIETAIRE, "Tailscale-Funnel-Request": "?1"},
+            )
+            assert visiteur.status_code == 401
+            # Appareil du tailnet (identité ajoutée par Tailscale) : sa bibliothèque, sans code.
+            tailnet = public.get("/api/mots", headers={"Tailscale-User-Login": PROPRIETAIRE})
+            assert tailnet.json()["total"] == 1
+            assert (
+                public.get("/admin", headers={"Tailscale-User-Login": PROPRIETAIRE}).status_code
+                == 403
+            )
             assert public.get("/admin").status_code == 403
             ami = {"X-Code-Acces": "LV-AAAA-BBBB"}
             assert public.get("/api/mots", headers=ami).json()["total"] == 0  # sa propre base

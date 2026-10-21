@@ -43,7 +43,7 @@ while ($true) {
         }
     }
     Journal "démarrage du backend"
-    # Ports 8000 (PC, Tailscale) et 8001 (Internet par Tailscale Funnel) : app/serveur.py.
+    # Ports 8000 (le PC lui-même) et 8001 (Tailscale et Internet, code exigé) : app/serveur.py.
     & "$Racine/depot/backend/.venv/Scripts/python.exe" -m app.serveur *>> "$Journaux/uvicorn.log"
     Journal "arrêt du backend (code $LASTEXITCODE), nouvelle tentative dans 60 s"
     Start-Sleep -Seconds 60

@@ -33,17 +33,28 @@ String originePage() => web.window.location.origin;
   }
   final lieu = web.window.location;
   web.window.history.replaceState(null, '', '${lieu.pathname}${lieu.search}');
+  try {
+    web.window.localStorage.setItem(_clePageLancement, '1'); // ouverte par la page de lancement
+  } catch (_) {}
   return (
     code: code != null && RegExp(r'^[A-Za-z0-9-]{1,20}$').hasMatch(code) ? code.toUpperCase() : null,
     abonnement: abonnement,
   );
 }
 
-/// Vrai si la page est servie par Internet (tunnel Cloudflare, dont l'adresse change à chaque
-/// démarrage du PC, ou Tailscale Funnel, port 8443) : c'est la voie des iPhone, dont
-/// l'application installée est la page de lancement ; les notifications passent par elle.
-bool pageParTunnel() =>
-    web.window.location.hostname.endsWith('.trycloudflare.com') || web.window.location.port == '8443';
+const _clePageLancement = 'lyrics-vocab-par-lancement';
+
+/// Vrai si la page a été ouverte par la page de lancement (iPhone : c'est elle, l'application
+/// installée) ou par le tunnel Cloudflare : les notifications passent alors par la page de
+/// lancement, à adresse fixe.
+bool pageParTunnel() {
+  if (web.window.location.hostname.endsWith('.trycloudflare.com')) return true;
+  try {
+    return web.window.localStorage.getItem(_clePageLancement) == '1';
+  } catch (_) {
+    return false;
+  }
+}
 
 /// Ouvre la page de lancement, qui propose d'activer les notifications sur cet appareil.
 void ouvrirPageLancement(String adresse) => web.window.location.href = '$adresse#notifications';
