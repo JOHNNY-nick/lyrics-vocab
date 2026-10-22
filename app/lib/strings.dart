@@ -223,6 +223,20 @@ class S {
   static const sectionServeur = 'SERVEUR';
   static const sectionInformations = 'INFORMATIONS';
   static const sectionDonnees = 'DONNÉES';
+  static const sectionPc = 'PC';
+  static const modePause = 'Mode pause';
+  static const sousTitrePause =
+      "Arrête l'IA du PC (environ 6 Go de mémoire libérés). La bibliothèque et la révision rapide "
+      "restent disponibles ; l'ajout de mots et les exercices reprennent à la relance.";
+  static const pauseActivee = 'Application en pause : l\'IA du PC est arrêtée.';
+  static const pauseTerminee = 'Application relancée : l\'IA redémarre (une dizaine de secondes).';
+  static const enPause = 'Application en pause';
+  static const ajoutEnPause =
+      "L'application est en pause sur le PC : tu peux consulter tes mots, mais l'ajout reprendra "
+      'à la relance (Réglages → Mode pause).';
+  static const revisionsEnPause =
+      "Application en pause : les phrases à traduire reprendront à la relance. La révision rapide "
+      'reste disponible.';
   static const ajouterArtiste = 'Ajouter un artiste';
   static const modifierArtistes = 'Modifier mes artistes';
   static const aucunArtisteChoisi = 'Aucun artiste choisi pour le moment.';

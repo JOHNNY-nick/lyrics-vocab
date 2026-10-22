@@ -425,6 +425,43 @@ void main() {
     await arreter(tester);
   });
 
+  testWidgets('mode pause : le propriétaire le bascule dans les Réglages', (tester) async {
+    var pause = false;
+    final basculements = <bool>[];
+    final banc = await preparerBanc(
+      serveur: (r, c) {
+        if (r.path.endsWith('/systeme') && r.method == 'PUT') {
+          pause = c!['pause'] as bool;
+          basculements.add(pause);
+        }
+        if (r.path.endsWith('/systeme')) return (200, {'pause': pause, 'depuis': null, 'proprietaire': true});
+        return (200, {...santeOk(), 'pause': pause});
+      },
+    );
+    await lancer(tester, banc);
+    await tester.tap(find.text(S.navReglages).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.text(S.modePause));
+    expect(find.text(S.sousTitrePause), findsOneWidget);
+    await tester.tap(find.byType(Switch).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(basculements, [true]);
+    await arreter(tester);
+  });
+
+  testWidgets('mode pause : ajout de mots bloqué, consultation possible', (tester) async {
+    final banc = await preparerBanc(serveur: (r, c) => (200, {...santeOk(), 'pause': true}));
+    await lancer(tester, banc);
+    await tester.tap(find.text(S.navAjouter).last);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(S.ajoutEnPause), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'lowkey');
+    await tester.pump();
+    expect(tester.widget<BoutonPrincipal>(find.widgetWithText(BoutonPrincipal, S.ajouter)).onPressed, isNull);
+    await arreter(tester);
+  });
+
   testWidgets('réglages : niveau des phrases au choix, envoyé au PC', (tester) async {
     final banc = await preparerBanc();
     await lancer(tester, banc);

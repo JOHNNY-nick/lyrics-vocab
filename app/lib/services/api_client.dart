@@ -337,6 +337,12 @@ class ApiClient {
     0,
   );
 
+  /// Mode pause du PC : {pause, depuis, proprietaire}.
+  Future<Map<String, dynamic>> etatSysteme() async => _carte(await _requete('GET', '/systeme'));
+
+  Future<Map<String, dynamic>> basculerPause(bool pause) async =>
+      _carte(await _requete('PUT', '/systeme', corps: {'pause': pause}));
+
   Future<Map<String, dynamic>> quotas() async => _carte(await _requete('GET', '/quotas'));
 
   Future<List<Map<String, dynamic>>> erreursRecentes() async =>

@@ -171,6 +171,14 @@ Demande de l'utilisateur : une version complètement fonctionnelle, en s'autoris
 | Web : iPhone | L'abonnement est pris par la page de lancement (GitHub Pages, adresse fixe, `iphone/sw.js`, `manifest.json`), qui le transmet à l'application dans le fragment (`#code=…&abo=…`) ; l'application le renvoie au PC à chaque ouverture. Le toucher rouvre la page de lancement avec `?mot=ID`, qui ouvre la fiche. | Par le tunnel, l'origine change à chaque démarrage du PC : un abonnement pris par l'application deviendrait inutilisable. |
 | Page de lancement | Vérifie le code auprès du PC (`POST /api/acces/verifier`, corps en texte brut : pas de prévol CORS ; réponse `Access-Control-Allow-Origin: *`, avec la clé VAPID si le code est bon) avant d'ouvrir l'application ; code refusé → saisie de nouveau. | Un code mal tapé était renvoyé à chaque ouverture sans moyen de le corriger (« Changer de code » n'apparaissait qu'en cas d'échec réseau). |
 
+## Mode pause du PC (2026-10-22)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Principe | Réglages → PC → **Mode pause** (propriétaire seulement : le PC, son compte Tailscale ou son code) : modèle déchargé (`keep_alive: 0`) puis Ollama fermé (environ 6 Go de mémoire et la carte graphique libérés). Le backend, PostgreSQL et l'accès Internet restent en marche : l'application s'affiche. | Demande de l'utilisateur : l'IA consomme beaucoup et ne sert pas en permanence ; il veut « figer » l'application sans la rendre inaccessible. |
+| Pendant la pause | Consultation de la bibliothèque et des fiches, révision rapide : oui. Ajout de mots : refusé (`application_en_pause`, 503) ; exercices : indisponibles ; les enrichissements en file attendent la reprise sans être marqués en échec ; la préparation des phrases s'arrête. Toutes les applications lisent `pause` dans `/api/health`. | Sans clé DeepL, même la traduction d'un mot passe par l'IA. |
+| Persistance | État dans `PAUSE_FICHIER` ; au démarrage du backend en pause, Ollama (lancé avec Windows) est refermé. Reprise : Ollama relancé, enrichissements en attente repris. Le raccourci « marche-arrêt » du bureau lève aussi la pause quand il relance tout. | La pause tient après un redémarrage du PC. |
+
 ## Accès depuis Internet par Tailscale Funnel (2026-10-21)
 
 | Sujet | Décision | Raison |

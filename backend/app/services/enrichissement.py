@@ -453,6 +453,9 @@ async def _rien() -> None:
     return None
 
 
+ATTENTE_PAUSE_S = 15
+
+
 class GestionnaireEnrichissement:
     """File asynchrone interne, au plus ENRICHISSEMENT_PARALLELE tâches (ENR-02, ENR-08)."""
 
@@ -507,6 +510,9 @@ class GestionnaireEnrichissement:
     async def _travailler(self) -> None:
         while True:
             mot_id, forcer = await self.file.get()
+            # Mode pause : le mot reste en file jusqu'à la reprise (rien n'est marqué en échec).
+            while getattr(self.services.ollama, "en_pause", False):
+                await asyncio.sleep(ATTENTE_PAUSE_S)
             self.en_attente.discard(mot_id)
             self.en_cours.add(mot_id)
             try:

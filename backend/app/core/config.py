@@ -55,6 +55,11 @@ class Parametres(BaseSettings):
     # Notifications web (Web Push) : clé VAPID créée au premier démarrage dans ce fichier, et
     # contact transmis aux services de push (Apple, Google).
     vapid_fichier: str | None = None
+    # Mode pause (Réglages) : état gardé dans ce fichier ; PAUSE_PROCESSUS=true sur le PC pour
+    # fermer et relancer Ollama (désactivé par défaut : les tests ne touchent pas au PC).
+    pause_fichier: str | None = None
+    pause_processus: bool = False
+    ollama_app: str = ""
     vapid_contact: str = "https://johnny-nick.github.io/lyrics-vocab/"
     mode: str = "production"
 

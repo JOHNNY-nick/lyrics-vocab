@@ -1311,6 +1311,25 @@ Future<bool> confirmer(
   return resultat ?? false;
 }
 
+/// Encadré « application en pause » (mode pause du PC).
+class AvisPause extends StatelessWidget {
+  const AvisPause({super.key, required this.texte});
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.couleurs;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(Espaces.e12),
+        decoration: BoxDecoration(color: c.lavande, borderRadius: BorderRadius.circular(Rayons.etiquetteIA)),
+        child: Text(texte, style: Textes.legende.copyWith(color: c.surAccent)),
+      ),
+    );
+  }
+}
+
 /// Message court en bas de l'écran.
 void afficherMessage(
   BuildContext context,

@@ -241,6 +241,7 @@ class Sante {
     this.apk,
     this.derniereSauvegarde,
     this.alerteSauvegarde = false,
+    this.pause = false,
   });
   final String version;
   final String versionClientMin;
@@ -250,6 +251,9 @@ class Sante {
   final String? derniereSauvegarde;
   final bool alerteSauvegarde;
 
+  /// Mode pause du PC : l'IA est arrêtée, la bibliothèque reste consultable.
+  final bool pause;
+
   factory Sante.fromJson(Map<String, dynamic> json) => Sante(
     version: json['version'] as String? ?? '',
     versionClientMin: json['version_client_min'] as String? ?? '0.0.0',
@@ -258,6 +262,7 @@ class Sante {
     apk: json['apk'] as Map<String, dynamic>?,
     derniereSauvegarde: json['derniere_sauvegarde'] as String?,
     alerteSauvegarde: json['alerte_sauvegarde'] as bool? ?? false,
+    pause: json['pause'] as bool? ?? false,
   );
 }
 

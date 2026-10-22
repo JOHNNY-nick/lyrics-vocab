@@ -64,6 +64,7 @@ class EtatConnexionUI {
     this.clientTropAncien = false,
     this.versionServeur,
     this.apk,
+    this.pause = false,
   });
   final EtatConnexion etat;
   final bool syncTerminee;
@@ -71,6 +72,9 @@ class EtatConnexionUI {
   final bool clientTropAncien;
   final String? versionServeur;
   final Map<String, dynamic>? apk;
+
+  /// PC en mode pause : consultation seulement (pas d'ajout de mots ni d'exercices).
+  final bool pause;
 
   bool get joignable => etat == EtatConnexion.enLigne || etat == EtatConnexion.synchronisation;
 
@@ -81,6 +85,7 @@ class EtatConnexionUI {
     bool? clientTropAncien,
     String? versionServeur,
     Map<String, dynamic>? apk,
+    bool? pause,
   }) => EtatConnexionUI(
     etat: etat ?? this.etat,
     syncTerminee: syncTerminee ?? this.syncTerminee,
@@ -88,6 +93,7 @@ class EtatConnexionUI {
     clientTropAncien: clientTropAncien ?? this.clientTropAncien,
     versionServeur: versionServeur ?? this.versionServeur,
     apk: apk ?? this.apk,
+    pause: pause ?? this.pause,
   );
 }
 
@@ -108,6 +114,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
       clientTropAncien: resultat == ResultatSync.clientTropAncien,
       versionServeur: sante?.version,
       apk: sante?.apk,
+      pause: sante?.pause,
     );
     if (resultat == ResultatSync.termine) {
       state = state.copyWith(syncTerminee: true);
@@ -131,6 +138,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
           : (codeRefuse ? EtatConnexion.codeAccesRequis : EtatConnexion.enLigne),
       versionServeur: sante?.version,
       apk: sante?.apk,
+      pause: sante?.pause,
     );
     return sante != null && !codeRefuse;
   }
@@ -152,6 +160,11 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
     super.dispose();
   }
 }
+
+/// Mode pause du PC et droit de le changer (propriétaire), lus à l'ouverture des Réglages.
+final systemeProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
+  (ref) => ref.watch(environnementProvider).api.etatSysteme(),
+);
 
 final connexionProvider = StateNotifierProvider<ConnexionNotifier, EtatConnexionUI>(
   (ref) => ConnexionNotifier(ref),

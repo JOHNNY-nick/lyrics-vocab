@@ -27,8 +27,8 @@ from app.core.locataires import Locataire, Locataires
 from app.core.logging import configurer_journaux, journaliser
 from app.core.middleware import CorrelationMiddleware, LimiteDebitMiddleware, TailleCorpsMiddleware
 from app.core.resilience import Disjoncteur
-from app.routers import admin, artistes, mots, notifications, revisions, sante, sync
-from app.services import exercices_prets, notifications_mots, push_web, reglages
+from app.routers import admin, artistes, mots, notifications, revisions, sante, sync, systeme
+from app.services import exercices_prets, notifications_mots, pause, push_web, reglages
 from app.services.deepl_client import DeeplClient
 from app.services.deezer_client import DeezerClient
 from app.services.enrichissement import GestionnaireEnrichissement, Services
@@ -194,6 +194,13 @@ def creer_app(
         locataires = Locataires(parametres, principal, demarrer_taches, asyncio.get_running_loop())
         app.state.locataires = locataires
         app.state.push = push_web.PushWeb(parametres.vapid_fichier, parametres.vapid_contact, http)
+        app.state.pause = pause.Pause(
+            parametres.pause_fichier,
+            conteneur.ollama,
+            parametres.pause_processus,
+            parametres.ollama_app,
+        )
+        await app.state.pause.appliquer_au_demarrage()
         if locataires.actif:
             await asyncio.to_thread(locataires.migrer_tous)
         journaliser(
@@ -246,6 +253,7 @@ def creer_app(
         artistes.routeur,
         sync.routeur,
         notifications.routeur,
+        systeme.routeur,
         admin.routeur,
     ):
         app.include_router(routeur)

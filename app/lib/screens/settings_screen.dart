@@ -97,6 +97,7 @@ class SettingsScreen extends ConsumerWidget {
       _SectionRappels(reglages: r, modifier: modifier),
       if (env.mobile) _SectionSync(reglages: r, modifier: modifier),
       if (env.adresseModifiable) const _SectionServeur(),
+      const _SectionPause(),
       const _SectionInformations(),
       const _SectionApparence(),
       const _SectionDonnees(),
@@ -895,6 +896,51 @@ class _SectionServeurState extends ConsumerState<_SectionServeur> {
               Text(_message!, style: Textes.legende.copyWith(color: c.texteSecondaire)),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Mode pause du PC (propriétaire seulement) : l'IA s'arrête, l'application reste consultable.
+class _SectionPause extends ConsumerStatefulWidget {
+  const _SectionPause();
+
+  @override
+  ConsumerState<_SectionPause> createState() => _SectionPauseState();
+}
+
+class _SectionPauseState extends ConsumerState<_SectionPause> {
+  bool _envoi = false;
+
+  Future<void> _basculer(bool pause) async {
+    setState(() => _envoi = true);
+    try {
+      await ref.read(environnementProvider).api.basculerPause(pause);
+      ref.invalidate(systemeProvider);
+      await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
+      if (mounted) afficherMessage(context, pause ? S.pauseActivee : S.pauseTerminee);
+    } on Exception {
+      if (mounted) afficherMessage(context, S.serveurMuet);
+    } finally {
+      if (mounted) setState(() => _envoi = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final systeme = ref.watch(systemeProvider).valueOrNull;
+    if (systeme == null || systeme['proprietaire'] != true) return const SizedBox.shrink();
+    final enPause = systeme['pause'] == true;
+    return CarteFiche(
+      libelle: S.sectionPc,
+      child: _Ligne(
+        libelle: S.modePause,
+        sousTitre: S.sousTitrePause,
+        controle: _Interrupteur(
+          libelle: S.modePause,
+          valeur: enPause,
+          onChanged: _envoi ? (_) {} : _basculer,
         ),
       ),
     );

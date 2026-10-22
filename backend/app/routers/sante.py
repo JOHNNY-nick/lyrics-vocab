@@ -73,6 +73,7 @@ def sante(request: Request) -> dict:
         "heure_serveur": format_utc(datetime.now(UTC)),
         "alerte_disque": bool(disque),
         "apk": _version_apk(parametres.apk_dir),
+        "pause": bool(getattr(getattr(request.app.state, "pause", None), "active", False)),
         "derniere_sauvegarde": derniere_sauvegarde,
         "alerte_sauvegarde": alerte_sauvegarde,
     }

@@ -76,6 +76,8 @@ function Arreter {
 
 function Demarrer {
     Journal "démarrage demandé"
+    # « Tout relancer » lève aussi le mode pause de l'application (Réglages → Mode pause).
+    Remove-Item "$Racine/etat/pause.json" -ErrorAction SilentlyContinue
     if (Test-Path $LienOllamaPause) { Move-Item $LienOllamaPause $LienOllama -Force }
     if (-not (Get-Process ollama -ErrorAction SilentlyContinue) -and (Test-Path "$Ollama/ollama app.exe")) {
         Start-Process "$Ollama/ollama app.exe"

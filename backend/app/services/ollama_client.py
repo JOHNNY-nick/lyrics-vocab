@@ -39,9 +39,13 @@ class OllamaClient:
         self.horloge = horloge
         self._file = asyncio.Semaphore(max_paralleles)
         self._sante: tuple[float, bool] | None = None
+        # Mode pause du PC (app/services/pause.py) : l'IA est arrêtée, aucune demande.
+        self.en_pause = False
 
     async def generer(self, prompt: str, max_jetons: int = 150) -> str:
-        """Texte généré ; lève IaIndisponible (réseau, délai, réponse vide)."""
+        """Texte généré ; lève IaIndisponible (réseau, délai, réponse vide, pause)."""
+        if self.en_pause:
+            raise IaIndisponible("L'IA est en pause sur le PC.")
         corps = {
             "model": self.modele,
             "prompt": prompt,
@@ -73,6 +77,8 @@ class OllamaClient:
 
     async def disponible(self) -> bool:
         """Contrôle /api/tags avec un délai de 2 s, mis en cache 60 s (IA-24)."""
+        if self.en_pause:
+            return False
         if self._sante and self.horloge() - self._sante[0] < CACHE_SANTE_S:
             return self._sante[1]
         try:
@@ -85,7 +91,23 @@ class OllamaClient:
 
     def etat_en_cache(self) -> bool | None:
         """Dernier état connu sans appel réseau (pour /api/health, API-34)."""
+        if self.en_pause:
+            return False
         return None if self._sante is None else self._sante[1]
+
+    def oublier_etat(self) -> None:
+        self._sante = None
+
+    async def decharger(self) -> None:
+        """Décharge le modèle de la mémoire (keep_alive 0) ; sans effet si Ollama est arrêté."""
+        try:
+            await self.http.post(
+                f"{self.adresse}/api/generate",
+                json={"model": self.modele, "keep_alive": 0},
+                timeout=DELAI_SANTE_S * 5,
+            )
+        except httpx.HTTPError:
+            pass
 
     def _journal(self, statut: str, debut: float, tentative: int, code: str | None = None) -> None:
         journaliser(

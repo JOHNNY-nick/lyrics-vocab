@@ -176,6 +176,7 @@ class _Accueil extends ConsumerWidget {
     final c = context.couleurs;
     final dues = ref.watch(revisionsDuesProvider);
     final file = ref.watch(fileActionsProvider);
+    final enPause = ref.watch(connexionProvider.select((e) => e.pause));
     return dues.when(
       loading: () => _AvecEnTete(
         enTete: _EnTeteRevisions(jour: DateTime.now(), serie: 0, fait: 0, total: 0),
@@ -234,8 +235,7 @@ class _Accueil extends ConsumerWidget {
                 Text(S.motsAReviser(total), style: Textes.titreCarte.copyWith(color: c.encre)),
                 const SizedBox(height: Espaces.e4),
                 Text(S.dureeEstimee(minutes), style: Textes.corps.copyWith(color: c.texteSecondaire)),
-                const SizedBox(height: Espaces.e16),
-                const _ChoixNiveau(),
+                if (!enPause) ...[const SizedBox(height: Espaces.e16), const _ChoixNiveau()],
                 if (file.enAttente > 0) ...[
                   const SizedBox(height: Espaces.e14),
                   Align(
@@ -245,18 +245,29 @@ class _Accueil extends ConsumerWidget {
                 ],
                 const SizedBox(height: Espaces.e20),
                 // Chaque mot du jour est employé dans une phrase à traduire (demande de
-                // l'utilisateur) ; la révision rapide garde la carte « mot masqué ».
-                BoutonPrincipal(
-                  libelle: S.commencer,
-                  autofocus: context.estPc,
-                  onPressed: () =>
-                      ref.read(sessionRevisionProvider.notifier).demarrer(resultat.items, exercices: true),
-                ),
-                const SizedBox(height: Espaces.e6),
-                BoutonLien(
-                  libelle: S.revisionRapide,
-                  onPressed: () => ref.read(sessionRevisionProvider.notifier).demarrer(resultat.items),
-                ),
+                // l'utilisateur) ; la révision rapide garde la carte « mot masqué ». En pause,
+                // seule la révision rapide (sans IA) est proposée.
+                if (enPause) ...[
+                  AvisPause(texte: S.revisionsEnPause),
+                  const SizedBox(height: Espaces.e12),
+                  BoutonPrincipal(
+                    libelle: S.revisionRapide,
+                    autofocus: context.estPc,
+                    onPressed: () => ref.read(sessionRevisionProvider.notifier).demarrer(resultat.items),
+                  ),
+                ] else ...[
+                  BoutonPrincipal(
+                    libelle: S.commencer,
+                    autofocus: context.estPc,
+                    onPressed: () =>
+                        ref.read(sessionRevisionProvider.notifier).demarrer(resultat.items, exercices: true),
+                  ),
+                  const SizedBox(height: Espaces.e6),
+                  BoutonLien(
+                    libelle: S.revisionRapide,
+                    onPressed: () => ref.read(sessionRevisionProvider.notifier).demarrer(resultat.items),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,5 +1,11 @@
 # Notes de version
 
+## 1.0.0 (mise à jour du 2026-10-22)
+
+- **Mode pause** (Réglages → PC, propriétaire) : l'IA du PC s'arrête (environ 6 Go libérés), l'application reste consultable ; ajout de mots et exercices à la reprise.
+- Raccourci du bureau « Lyrics & Vocab — marche-arrêt » : arrête ou relance tout.
+- Accès depuis Internet par Tailscale Funnel (adresse fixe) ; niveau des phrases aussi sur l'écran des révisions.
+
 ## 1.0.0 (mise à jour du 2026-10-20)
 
 - Réglages → Révisions → **Niveau des phrases** : facile, moyen, difficile (migration `0007`, consigne `exercice-v2`). Les phrases préparées à l'avance sont réécrites au nouveau niveau.

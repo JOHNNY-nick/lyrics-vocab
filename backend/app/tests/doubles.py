@@ -142,12 +142,14 @@ class FauxOllama:
         "Argot : ce mot signifie « un peu » ou « en secret ». Ici, il avoue ce qu'il ressent."
     )
     panne: bool = False
+    en_pause: bool = False
+    decharge: int = 0
     prompts: list[str] = field(default_factory=list)
     # Phrases d'exemple : réponse séparée pour ne pas consommer les réponses programmées.
     exemples: str = '[{"en": "%s", "fr": "Exemple."}]'
 
     async def generer(self, prompt: str, max_jetons: int = 150) -> str:
-        if self.panne:
+        if self.panne or self.en_pause:
             raise IaIndisponible()
         self.compteur.incrementer("ollama")
         self.prompts.append(prompt)
@@ -156,7 +158,13 @@ class FauxOllama:
         return self.reponses.pop(0) if self.reponses else self.defaut
 
     async def disponible(self) -> bool:
-        return not self.panne
+        return not self.panne and not self.en_pause
 
     def etat_en_cache(self) -> bool | None:
-        return not self.panne
+        return not self.panne and not self.en_pause
+
+    def oublier_etat(self) -> None:
+        pass
+
+    async def decharger(self) -> None:
+        self.decharge += 1

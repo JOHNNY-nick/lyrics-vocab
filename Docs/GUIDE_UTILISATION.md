@@ -120,6 +120,7 @@ L'exercice a besoin du PC (c'est l'IA du PC qui écrit et corrige les phrases) :
 | Serveur (téléphone) | Adresse du PC, avec le bouton « Tester » |
 | Informations | Versions, état de l'IA, quotas, dernière sauvegarde |
 | Apparence | Thème Clair (par défaut), Sombre ou Système |
+| PC (toi seulement) | **Mode pause** : arrête l'IA du PC pour libérer la mémoire (environ 6 Go) ; l'application reste consultable (bibliothèque, révision rapide), l'ajout de mots et les exercices reprennent quand tu désactives la pause |
 | Données | « Exporter mes données » : copie toute ta bibliothèque (format JSON) dans le presse-papiers |
 
 ## 9. Sur le téléphone : hors ligne et synchronisation

@@ -2,12 +2,12 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import obtenir_session
-from app.core.errors import QuotaDepasse, ServiceIndisponible
+from app.core.errors import ApplicationEnPause, QuotaDepasse, ServiceIndisponible
 from app.routers.deps import ContexteTemps, contexte_temps, gestionnaire, services
 from app.schemas.mots import ExtraitSortie, MotCreation, MotDetail, Page
 from app.services import mots
@@ -29,12 +29,15 @@ def _sortie(session: Session, mot) -> dict:
     responses={200: {"model": MotDetail}, 422: {}},
 )
 def creer(
+    request: Request,
     entree: MotCreation,
     session: Session = Depends(obtenir_session),
     temps: ContexteTemps = Depends(contexte_temps),
     gestion: GestionnaireEnrichissement = Depends(gestionnaire),
 ):
     """Crée le mot et sa révision planifiée ; l'enrichissement suit en tâche de fond."""
+    if request.app.state.pause.active:
+        raise ApplicationEnPause()
     mot, cree = mots.creer_mot(session, entree.id, entree.terme, temps.jour)
     corps = _sortie(session, mot)
     session.commit()

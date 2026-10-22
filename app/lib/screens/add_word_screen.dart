@@ -84,6 +84,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
   Widget build(BuildContext context) {
     final c = context.couleurs;
     final derniers = ref.watch(derniersMotsProvider);
+    final enPause = ref.watch(connexionProvider.select((e) => e.pause));
     return Scaffold(
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -106,7 +107,7 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                 aide: S.aideChampMot,
                 autofocus: true,
                 erreur: _erreur,
-                onSubmitted: (_) => _ajouter(), // MAQ-08 : Entrée valide
+                onSubmitted: (_) => enPause ? null : _ajouter(), // MAQ-08 : Entrée valide
               ),
               if (_dejaPresentId != null)
                 Align(
@@ -117,9 +118,10 @@ class _AddWordScreenState extends ConsumerState<AddWordScreen> {
                   ),
                 ),
               const SizedBox(height: Espaces.e16),
+              if (enPause) ...[AvisPause(texte: S.ajoutEnPause), const SizedBox(height: Espaces.e12)],
               BoutonPrincipal(
                 libelle: S.ajouter,
-                onPressed: _controleur.text.trim().isEmpty || _envoi ? null : _ajouter,
+                onPressed: enPause || _controleur.text.trim().isEmpty || _envoi ? null : _ajouter,
               ),
               const SizedBox(height: Espaces.e24),
               ...derniers.maybeWhen(

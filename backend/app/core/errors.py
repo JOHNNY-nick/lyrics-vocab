@@ -72,6 +72,13 @@ class ServiceIndisponible(ErreurApi):
     message_defaut = "Le service externe ne répond pas pour le moment."
 
 
+class ApplicationEnPause(ErreurApi):
+    code, statut_http = "application_en_pause", 503
+    message_defaut = (
+        "L'application est en pause sur le PC : l'ajout de mots reprendra à la relance."
+    )
+
+
 class IaIndisponible(ErreurApi):
     code, statut_http = "ia_indisponible", 503
     message_defaut = "L'exercice n'est pas disponible pour le moment."
