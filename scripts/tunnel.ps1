@@ -80,6 +80,15 @@ function FunnelRepondDepuisInternet([string]$Url) {
     return $false
 }
 
+# Funnel bloqué (le relais de Tailscale ne joint plus le PC, par exemple après une coupure du
+# Wi-Fi ou une mise en veille) : l'arrêter puis le remettre en marche suffit.
+function RelancerFunnel {
+    Journal "Funnel injoignable depuis Internet : remise en marche"
+    & tailscale funnel "--https=$PortFunnel" off *> $null
+    Start-Sleep -Seconds 3
+    & tailscale funnel --bg "--https=$PortFunnel" "http://127.0.0.1:$PortPublic" *> $null
+}
+
 function ArreterCloudflared {
     Get-Process cloudflared -ErrorAction SilentlyContinue | ForEach-Object {
         Journal "arrêt de cloudflared (processus $($_.Id))"
@@ -89,8 +98,8 @@ function ArreterCloudflared {
 
 while ($true) {
     # --- 1. Tailscale Funnel : adresse fixe, rien à recréer ----------------------------------
-    # Vérifié chaque minute depuis Internet ; après 3 échecs d'affilée (environ 3 min), le
-    # tunnel Cloudflare prend le relais. Un échec ne compte pas quand c'est le backend qui ne
+    # Vérifié chaque minute depuis Internet ; au 2e échec d'affilée, Funnel est remis en marche ;
+    # au 4e (environ 4 min), le tunnel Cloudflare prend le relais. Un échec ne compte pas quand c'est le backend qui ne
     # répond pas (Funnel n'y est pour rien).
     $Funnel = AdresseFunnel
     if ($Funnel) {
@@ -98,8 +107,9 @@ while ($true) {
             $EchecsFunnel = 0
         } elseif (Repond "http://127.0.0.1:8000") {
             $EchecsFunnel++
+            if ($EchecsFunnel -eq 2) { RelancerFunnel }
         }
-        if ($EchecsFunnel -lt 3) {
+        if ($EchecsFunnel -lt 4) {
             ArreterCloudflared
             if ($Publiee -ne $Funnel -and (Publier $Funnel)) { $Publiee = $Funnel }
             Start-Sleep -Seconds 60
@@ -122,7 +132,10 @@ while ($true) {
     $Url = $null
     for ($i = 0; $i -lt 90 -and -not $Url -and -not $Processus.HasExited; $i++) {
         Start-Sleep -Seconds 1
-        $Trouve = Select-String -Path $Sortie -Pattern "https://[a-z0-9-]+\.trycloudflare\.com" -ErrorAction SilentlyContinue |
+        # Adresse d'un tunnel : des mots reliés par des tirets (char-pendant-bags-pixel). Sans tiret,
+        # c'est l'adresse du service de Cloudflare citée dans un message d'erreur
+        # (« failed to request quick Tunnel: Post https://api.trycloudflare.com/tunnel »).
+        $Trouve = Select-String -Path $Sortie -Pattern "https://[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com" -ErrorAction SilentlyContinue |
             Select-Object -First 1
         if ($Trouve) { $Url = $Trouve.Matches[0].Value }
     }
