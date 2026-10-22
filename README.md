@@ -214,6 +214,9 @@ Attendu : PostgreSQL, Ollama, Backend, Tailscale, Serve, Sauvegarde et Intégrit
 
 ## Procédures courantes (25.1)
 
+### Tout arrêter / tout relancer
+
+Raccourci du bureau **« Lyrics & Vocab — marche-arrêt »** (`scripts/interrupteur.ps1`) : un double-clic arrête tout si ça tourne (IA et son modèle, backend, PostgreSQL, accès Internet, tâches planifiées désactivées pour que rien ne reparte, Ollama retiré du démarrage de Windows), ou relance tout si c'est arrêté. Tailscale reste actif. En ligne de commande : `interrupteur.ps1 -Action Arreter|Demarrer|Etat`.
 ### Mise à jour du backend et de la PWA (ENV-13)
 
 ```powershell
