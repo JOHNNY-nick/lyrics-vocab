@@ -441,9 +441,8 @@ void main() {
     await lancer(tester, banc);
     await tester.tap(find.text(S.navReglages).last);
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.ensureVisible(find.text(S.modePause));
     expect(find.text(S.sousTitrePause), findsOneWidget);
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(find.text(S.mettreEnPause));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(basculements, [true]);

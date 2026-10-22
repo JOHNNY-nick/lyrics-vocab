@@ -92,12 +92,13 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     final sections = <Widget>[
+      // En tête : le bouton de pause du PC (propriétaire seulement) ne se cherche pas.
+      const _SectionPause(),
       const _SectionArtistes(),
       _SectionRevisions(reglages: r, modifier: modifier),
       _SectionRappels(reglages: r, modifier: modifier),
       if (env.mobile) _SectionSync(reglages: r, modifier: modifier),
       if (env.adresseModifiable) const _SectionServeur(),
-      const _SectionPause(),
       const _SectionInformations(),
       const _SectionApparence(),
       const _SectionDonnees(),
@@ -929,18 +930,32 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.couleurs;
     final systeme = ref.watch(systemeProvider).valueOrNull;
     if (systeme == null || systeme['proprietaire'] != true) return const SizedBox.shrink();
     final enPause = systeme['pause'] == true;
     return CarteFiche(
       libelle: S.sectionPc,
-      child: _Ligne(
-        libelle: S.modePause,
-        sousTitre: S.sousTitrePause,
-        controle: _Interrupteur(
-          libelle: S.modePause,
-          valeur: enPause,
-          onChanged: _envoi ? (_) {} : _basculer,
+      child: Padding(
+        padding: const EdgeInsets.only(top: Espaces.e8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              enPause ? S.etatEnPause : S.etatEnMarche,
+              style: Textes.reglage.copyWith(color: enPause ? c.violet : c.encre),
+            ),
+            const SizedBox(height: Espaces.e4),
+            Text(
+              enPause ? S.texteEnPause : S.sousTitrePause,
+              style: Textes.legende.copyWith(color: c.texteSecondaire),
+            ),
+            const SizedBox(height: Espaces.e12),
+            BoutonPrincipal(
+              libelle: enPause ? S.relancerIa : S.mettreEnPause,
+              onPressed: _envoi ? null : () => _basculer(!enPause),
+            ),
+          ],
         ),
       ),
     );

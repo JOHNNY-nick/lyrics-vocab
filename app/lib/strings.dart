@@ -225,6 +225,13 @@ class S {
   static const sectionDonnees = 'DONNÉES';
   static const sectionPc = 'PC';
   static const modePause = 'Mode pause';
+  static const mettreEnPause = 'Mettre en pause';
+  static const relancerIa = "Relancer l'IA";
+  static const etatEnMarche = "L'IA du PC est en marche";
+  static const etatEnPause = "Application en pause : l'IA du PC est arrêtée";
+  static const texteEnPause =
+      "Tes mots et la révision rapide restent disponibles. L'ajout de mots et les exercices "
+      "reprendront quand tu relanceras l'IA.";
   static const sousTitrePause =
       "Arrête l'IA du PC (environ 6 Go de mémoire libérés). La bibliothèque et la révision rapide "
       "restent disponibles ; l'ajout de mots et les exercices reprennent à la relance.";
