@@ -22,9 +22,11 @@ $Parametres = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBa
 $Surveillance = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
     -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
 
+# Console sans fenêtre (conhost --headless) : avec Windows Terminal comme terminal par défaut,
+# -WindowStyle Hidden ouvre quand même une fenêtre, et la fermer arrête le backend ou le tunnel.
 function Action([string]$Script) {
-    New-ScheduledTaskAction -Execute "powershell.exe" `
-        -Argument "-ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File `"$Racine/depot/scripts/$Script`""
+    New-ScheduledTaskAction -Execute "conhost.exe" `
+        -Argument "--headless powershell.exe -ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File `"$Racine/depot/scripts/$Script`""
 }
 
 if ($AuDemarrage) {
