@@ -99,6 +99,12 @@ def parametres(url_base, tmp_path) -> Parametres:
         genius_token="jeton-genius",
         limite_requetes_min=1000,
         pause_entre_appels_ms=0,
+        # Jamais l'état ni les processus du vrai PC (.env) : mode pause en cours, Ollama,
+        # interrupteur.ps1, compte du propriétaire et codes d'invitation.
+        pause_fichier=None,
+        pause_processus=False,
+        proprietaire_login="",
+        codes_acces_fichier=None,
     )
 
 

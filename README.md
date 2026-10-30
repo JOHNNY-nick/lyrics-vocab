@@ -216,7 +216,7 @@ Attendu : PostgreSQL, Ollama, Backend, Tailscale, Serve, Sauvegarde et Intégrit
 
 ### Tout arrêter / tout relancer
 
-Raccourci du bureau **« Lyrics & Vocab — marche-arrêt »** (`scripts/interrupteur.ps1`) : un double-clic arrête tout si ça tourne (IA et son modèle, backend, PostgreSQL, accès Internet, tâches planifiées désactivées pour que rien ne reparte, Ollama retiré du démarrage de Windows), ou relance tout si c'est arrêté. Tailscale reste actif. En ligne de commande : `interrupteur.ps1 -Action Arreter|Demarrer|Etat`.
+Dans l'application, **Réglages → PC → Tout couper / Tout lancer** (propriétaire seulement), ou le raccourci du bureau **« Lyrics & Vocab — marche-arrêt »** (`scripts/interrupteur.ps1`) : arrête tout si ça tourne (IA et son modèle, backend, PostgreSQL, sauvegarde quotidienne, Ollama retiré du démarrage de Windows), ou relance tout si c'est arrêté. Pendant l'arrêt, `etat/arret.json` existe et la tâche du backend lance à sa place un petit veilleur (`app/veilleur.py`) ; le tunnel reste en marche, si bien que « Tout lancer » fonctionne depuis le téléphone, même après un redémarrage du PC. Tailscale reste actif. En ligne de commande : `interrupteur.ps1 -Action Arreter|Demarrer|Etat`.
 ### Mise à jour du backend et de la PWA (ENV-13)
 
 ```powershell

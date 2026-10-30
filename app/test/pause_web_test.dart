@@ -1,4 +1,4 @@
-// Reproduction : bouton « Mode pause » dans les Réglages de la version web (PC).
+// Reproduction : bouton « Tout couper » dans les Réglages de la version web (PC).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +17,7 @@ import 'outils.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR'));
 
-  testWidgets('version web : bouton « Mettre en pause » en haut des Réglages', (tester) async {
+  testWidgets('version web : bouton « Tout couper » en haut des Réglages', (tester) async {
     final serveur = FauxServeur((r, c) {
       if (r.path.endsWith('/systeme')) return (200, {'pause': false, 'depuis': null, 'proprietaire': true});
       if (r.path.endsWith('/reglages')) return (200, const Reglages().toJson());
@@ -62,7 +62,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     // En haut des Réglages, visible sans faire défiler.
-    final bouton = find.text(S.mettreEnPause);
+    final bouton = find.text(S.toutCouper);
     expect(bouton, findsOneWidget);
     expect(tester.getRect(bouton).bottom, lessThan(900));
     await tester.pumpWidget(const SizedBox());

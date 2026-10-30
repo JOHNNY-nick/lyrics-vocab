@@ -1,5 +1,10 @@
 # Notes de version
 
+## 1.0.0 (mise à jour du 2026-10-30)
+
+- Réglages → PC : **Tout couper / Tout lancer** remplace « Mettre en pause / Relancer l'IA ». Tout couper arrête l'IA, la base et le serveur ; un petit veilleur reste pour pouvoir tout relancer depuis le téléphone, même à distance. Le raccourci du bureau fait de même.
+- Pendant l'arrêt : consultation des mots déjà sur le téléphone ; la synchronisation reprend à la relance.
+
 ## 1.0.0 (mise à jour du 2026-10-22)
 
 - **Mode pause** (Réglages → PC, propriétaire) : l'IA du PC s'arrête (environ 6 Go libérés), l'application reste consultable ; ajout de mots et exercices à la reprise.

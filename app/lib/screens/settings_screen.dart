@@ -903,7 +903,8 @@ class _SectionServeurState extends ConsumerState<_SectionServeur> {
   }
 }
 
-/// Mode pause du PC (propriétaire seulement) : l'IA s'arrête, l'application reste consultable.
+/// Tout couper / tout lancer sur le PC (propriétaire seulement) : IA, base et serveur ; un
+/// veilleur reste pour la relance, même à distance (backend/app/veilleur.py).
 class _SectionPause extends ConsumerStatefulWidget {
   const _SectionPause();
 
@@ -912,20 +913,61 @@ class _SectionPause extends ConsumerStatefulWidget {
 }
 
 class _SectionPauseState extends ConsumerState<_SectionPause> {
-  bool _envoi = false;
+  /// Interrogations du PC après une demande : toutes les 3 s, 2 min au plus.
+  static const _intervalle = Duration(seconds: 3);
+  static const _essais = 40;
 
-  Future<void> _basculer(bool pause) async {
-    setState(() => _envoi = true);
+  bool _envoi = false;
+  bool _relance = false;
+
+  Future<void> _toutCouper() async {
+    final ok = await confirmer(
+      context,
+      titre: S.confirmerCouperTitre,
+      action: S.toutCouper,
+      texte: S.confirmerCouper,
+    );
+    if (ok && mounted) await _alimenter(arret: true);
+  }
+
+  Future<void> _alimenter({required bool arret}) async {
+    setState(() {
+      _envoi = true;
+      _relance = !arret;
+    });
     try {
-      await ref.read(environnementProvider).api.basculerPause(pause);
+      await ref.read(environnementProvider).api.alimenter(arret: arret);
+      if (!arret && mounted) afficherMessage(context, S.relanceDemandee);
+      final atteint = await _attendre(arret);
+      if (!mounted) return;
       ref.invalidate(systemeProvider);
       await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
-      if (mounted) afficherMessage(context, pause ? S.pauseActivee : S.pauseTerminee);
+      if (atteint && mounted) afficherMessage(context, arret ? S.toutCoupe : S.toutRelance);
     } on Exception {
       if (mounted) afficherMessage(context, S.serveurMuet);
     } finally {
-      if (mounted) setState(() => _envoi = false);
+      if (mounted) {
+        setState(() {
+          _envoi = false;
+          _relance = false;
+        });
+      }
     }
+  }
+
+  /// Attend que le PC soit dans l'état demandé (le serveur ne répond pas pendant la bascule).
+  Future<bool> _attendre(bool arret) async {
+    final api = ref.read(environnementProvider).api;
+    for (var i = 0; i < _essais; i++) {
+      await Future<void>.delayed(_intervalle);
+      if (!mounted) return false;
+      try {
+        if ((await api.etatSysteme())['arret'] == arret) return true;
+      } on Exception {
+        // Bascule en cours.
+      }
+    }
+    return false;
   }
 
   @override
@@ -933,7 +975,8 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
     final c = context.couleurs;
     final systeme = ref.watch(systemeProvider).valueOrNull;
     if (systeme == null || systeme['proprietaire'] != true) return const SizedBox.shrink();
-    final enPause = systeme['pause'] == true;
+    final coupe = systeme['arret'] == true;
+    final relance = _relance || systeme['demarrage'] == true;
     return CarteFiche(
       libelle: S.sectionPc,
       child: Padding(
@@ -942,18 +985,20 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              enPause ? S.etatEnPause : S.etatEnMarche,
-              style: Textes.reglage.copyWith(color: enPause ? c.violet : c.encre),
+              relance ? S.etatRelance : (coupe ? S.etatCoupe : S.etatEnMarche),
+              style: Textes.reglage.copyWith(color: coupe ? c.violet : c.encre),
             ),
             const SizedBox(height: Espaces.e4),
             Text(
-              enPause ? S.texteEnPause : S.sousTitrePause,
+              relance ? S.texteRelance : (coupe ? S.texteCoupe : S.sousTitreCouper),
               style: Textes.legende.copyWith(color: c.texteSecondaire),
             ),
             const SizedBox(height: Espaces.e12),
             BoutonPrincipal(
-              libelle: enPause ? S.relancerIa : S.mettreEnPause,
-              onPressed: _envoi ? null : () => _basculer(!enPause),
+              libelle: coupe ? S.toutLancer : S.toutCouper,
+              onPressed: _envoi || relance
+                  ? null
+                  : (coupe ? () => _alimenter(arret: false) : _toutCouper),
             ),
           ],
         ),

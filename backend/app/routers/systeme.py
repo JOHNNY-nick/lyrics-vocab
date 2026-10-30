@@ -1,6 +1,7 @@
-"""Mode pause du PC : état (tous) et bascule (propriétaire seulement)."""
+"""État du PC (tous) ; mode pause et « Tout couper » (propriétaire seulement)."""
 
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.core.errors import ErreurApi
@@ -15,8 +16,11 @@ class AccesRefuse(ErreurApi):
 
 
 class Bascule(BaseModel):
+    """`pause` : mode pause (IA seule) ; `arret: true` : tout couper (voir alimentation.py)."""
+
     model_config = ConfigDict(extra="forbid")
-    pause: bool
+    pause: bool | None = None
+    arret: bool | None = None
 
 
 def est_proprietaire(request: Request) -> bool:
@@ -33,6 +37,7 @@ def _etat(request: Request) -> dict:
     return {
         "pause": pause.active,
         "depuis": pause.depuis,
+        "arret": False,
         "proprietaire": est_proprietaire(request),
     }
 
@@ -43,14 +48,18 @@ def etat(request: Request) -> dict:
 
 
 @routeur.put("/systeme")
-async def basculer(entree: Bascule, request: Request) -> dict:
-    """Pause : l'IA s'arrête ; reprise : elle repart et les enrichissements en attente aussi."""
+async def basculer(entree: Bascule, request: Request):
+    """Pause : l'IA s'arrête ; reprise : elle repart et les enrichissements en attente aussi.
+    Tout couper : le script d'arrêt est lancé et la réponse part avant l'arrêt (202)."""
     if not est_proprietaire(request):
         raise AccesRefuse()
+    if entree.arret:
+        request.app.state.interrupteur("Arreter")
+        return JSONResponse(status_code=202, content={**_etat(request), "arret": True})
     pause = request.app.state.pause
     if entree.pause:
         await pause.activer()
-    else:
+    elif entree.pause is False:
         locataires = getattr(request.app.state, "locataires", None)
 
         def reprendre() -> None:

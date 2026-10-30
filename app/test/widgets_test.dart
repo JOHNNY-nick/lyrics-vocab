@@ -425,27 +425,49 @@ void main() {
     await arreter(tester);
   });
 
-  testWidgets('mode pause : le propriétaire le bascule dans les Réglages', (tester) async {
-    var pause = false;
-    final basculements = <bool>[];
+  testWidgets('tout couper puis tout lancer : le propriétaire, dans les Réglages', (tester) async {
+    var arret = false;
+    final demandes = <bool>[];
     final banc = await preparerBanc(
       serveur: (r, c) {
         if (r.path.endsWith('/systeme') && r.method == 'PUT') {
-          pause = c!['pause'] as bool;
-          basculements.add(pause);
+          arret = c!['arret'] as bool;
+          demandes.add(arret);
+          return (202, {'pause': arret, 'depuis': null, 'arret': arret, 'proprietaire': true});
         }
-        if (r.path.endsWith('/systeme')) return (200, {'pause': pause, 'depuis': null, 'proprietaire': true});
-        return (200, {...santeOk(), 'pause': pause});
+        if (r.path.endsWith('/systeme')) {
+          return (200, {'pause': arret, 'depuis': null, 'arret': arret, 'proprietaire': true});
+        }
+        return (200, {...santeOk(), 'pause': arret, 'arret': arret});
       },
     );
     await lancer(tester, banc);
     await tester.tap(find.text(S.navReglages).last);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(S.sousTitrePause), findsOneWidget);
-    await tester.tap(find.text(S.mettreEnPause));
+    expect(find.text(S.sousTitreCouper), findsOneWidget);
+    await tester.tap(find.text(S.toutCouper));
     await tester.pump(const Duration(milliseconds: 400));
+    // Confirmation obligatoire : le bouton de la feuille porte le même libellé.
+    expect(find.text(S.confirmerCouper), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(basculements, [true]);
+    await tester.tap(find.descendant(of: find.byType(PanneauBas), matching: find.text(S.toutCouper)));
+    // Demande, attente de l'état (une interrogation toutes les 3 s), puis relecture.
+    Future<void> attendreBascule() async {
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(seconds: 4));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+    }
+
+    await attendreBascule();
+    expect(demandes, [true]);
+    expect(find.text(S.toutLancer), findsOneWidget);
+    expect(find.text(S.texteCoupe), findsOneWidget);
+    await tester.tap(find.text(S.toutLancer));
+    await attendreBascule();
+    expect(demandes, [true, false]);
+    expect(find.text(S.toutCouper), findsOneWidget);
     await arreter(tester);
   });
 

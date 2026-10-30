@@ -337,11 +337,12 @@ class ApiClient {
     0,
   );
 
-  /// Mode pause du PC : {pause, depuis, proprietaire}.
+  /// État du PC : {pause, depuis, arret, demarrage?, proprietaire}.
   Future<Map<String, dynamic>> etatSysteme() async => _carte(await _requete('GET', '/systeme'));
 
-  Future<Map<String, dynamic>> basculerPause(bool pause) async =>
-      _carte(await _requete('PUT', '/systeme', corps: {'pause': pause}));
+  /// Tout couper ([arret] vrai : backend) ou tout lancer (faux : veilleur) ; réponse 202.
+  Future<Map<String, dynamic>> alimenter({required bool arret}) async =>
+      _carte(await _requete('PUT', '/systeme', corps: {'arret': arret}));
 
   Future<Map<String, dynamic>> quotas() async => _carte(await _requete('GET', '/quotas'));
 

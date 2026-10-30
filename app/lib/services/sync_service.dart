@@ -110,6 +110,11 @@ class SyncService {
         _changer(EtatConnexion.codeAccesRequis, ResultatSync.erreur);
         return ResultatSync.erreur;
       }
+      if (sante.arret) {
+        // Tout est coupé sur le PC (veilleur) : les modifications locales attendent la relance.
+        _changer(EtatConnexion.enLigne, ResultatSync.ignore);
+        return ResultatSync.ignore;
+      }
       await _envoyer();
       await _recevoir();
       await cache.fixerMeta(Meta.derniereSync, DateTime.now().toUtc().toIso8601String());

@@ -179,6 +179,19 @@ Demande de l'utilisateur : une version complètement fonctionnelle, en s'autoris
 | Pendant la pause | Consultation de la bibliothèque et des fiches, révision rapide : oui. Ajout de mots : refusé (`application_en_pause`, 503) ; exercices : indisponibles ; les enrichissements en file attendent la reprise sans être marqués en échec ; la préparation des phrases s'arrête. Toutes les applications lisent `pause` dans `/api/health`. | Sans clé DeepL, même la traduction d'un mot passe par l'IA. |
 | Persistance | État dans `PAUSE_FICHIER` ; au démarrage du backend en pause, Ollama (lancé avec Windows) est refermé. Reprise : Ollama relancé, enrichissements en attente repris. Le raccourci « marche-arrêt » du bureau lève aussi la pause quand il relance tout. | La pause tient après un redémarrage du PC. |
 
+## Tout couper / tout lancer depuis l'application (2026-10-30)
+
+Remplace le bouton « Mettre en pause / Relancer l'IA » de Réglages → PC.
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Principe | **Tout couper** (propriétaire, avec confirmation) : `PUT /api/systeme {"arret": true}` lance `scripts/interrupteur.ps1 -Action Arreter -SansFenetre` en arrière-plan (réponse 202 avant l'arrêt). IA et modèle, backend, PostgreSQL et sauvegarde quotidienne s'arrêtent. **Tout lancer** : `PUT /api/systeme {"arret": false}`, reçu par le veilleur, lance `-Action Demarrer`. | Demande de l'utilisateur : un seul bouton qui coupe et relance tout ce qui concerne l'application, à la demande. |
+| Veilleur | Tout couper ne coupe pas le tunnel ni la tâche « Lyrics Vocab Backend » : `etat/arret.json` est écrit et `start_backend.ps1` lance alors `app/veilleur.py` (Starlette, sans base ni IA ni tâche de fond) sur les ports 8000 et 8001, avec le même filtre des codes d'invitation. Il répond `arret: true` (et `pause: true`) à `/api/health`, l'état et la relance à `/api/systeme`, 503 `application_arretee` au reste de l'API, et sert la PWA. | Choix de l'utilisateur entre trois options : sans veilleur, le téléphone ne pourrait plus joindre le PC pour tout relancer. Le veilleur ne consomme presque rien. |
+| Application | Le téléphone ne synchronise pas tant que `arret` est vrai (les modifications locales attendent) ; ajout de mots et exercices bloqués comme pour l'ancienne pause. Après une demande, l'application interroge `/api/systeme` toutes les 3 s pendant 2 min au plus. | La bascule prend de quelques secondes (arrêt) à environ une minute (relance du backend). |
+| Raccourci du bureau | Même comportement que le bouton : il ne désactive plus les tâches Backend et Tunnel. L'ancien état « tâches désactivées » est encore reconnu comme « coupé ». | Une seule façon de couper ; la relance à distance reste possible après un arrêt depuis le PC, même après un redémarrage. |
+| Mode pause de l'IA | Plus de bouton dans l'application ; l'API `{"pause": …}` reste. « Tout lancer » efface aussi `pause.json`. | Le nouveau bouton couvre ce besoin. |
+| Tests | `conftest.py` ne lit plus `PAUSE_FICHIER`, `PAUSE_PROCESSUS`, `PROPRIETAIRE_LOGIN` ni `CODES_ACCES_FICHIER` du `.env` du PC. | Avec la pause active sur le PC, 4 tests échouaient, et un test de pause pouvait fermer ou lancer le vrai Ollama. |
+
 ## Accès depuis Internet par Tailscale Funnel (2026-10-21)
 
 | Sujet | Décision | Raison |

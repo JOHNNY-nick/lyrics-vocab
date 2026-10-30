@@ -242,6 +242,7 @@ class Sante {
     this.derniereSauvegarde,
     this.alerteSauvegarde = false,
     this.pause = false,
+    this.arret = false,
   });
   final String version;
   final String versionClientMin;
@@ -254,6 +255,9 @@ class Sante {
   /// Mode pause du PC : l'IA est arrêtée, la bibliothèque reste consultable.
   final bool pause;
 
+  /// Tout est coupé sur le PC : seul le veilleur répond (pas de synchronisation possible).
+  final bool arret;
+
   factory Sante.fromJson(Map<String, dynamic> json) => Sante(
     version: json['version'] as String? ?? '',
     versionClientMin: json['version_client_min'] as String? ?? '0.0.0',
@@ -263,6 +267,7 @@ class Sante {
     derniereSauvegarde: json['derniere_sauvegarde'] as String?,
     alerteSauvegarde: json['alerte_sauvegarde'] as bool? ?? false,
     pause: json['pause'] as bool? ?? false,
+    arret: json['arret'] as bool? ?? false,
   );
 }
 

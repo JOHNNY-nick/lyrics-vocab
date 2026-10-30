@@ -74,6 +74,7 @@ def sante(request: Request) -> dict:
         "alerte_disque": bool(disque),
         "apk": _version_apk(parametres.apk_dir),
         "pause": bool(getattr(getattr(request.app.state, "pause", None), "active", False)),
+        "arret": False,  # true seulement quand le veilleur répond (app/veilleur.py)
         "derniere_sauvegarde": derniere_sauvegarde,
         "alerte_sauvegarde": alerte_sauvegarde,
     }

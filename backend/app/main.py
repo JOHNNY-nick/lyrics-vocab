@@ -28,7 +28,14 @@ from app.core.logging import configurer_journaux, journaliser
 from app.core.middleware import CorrelationMiddleware, LimiteDebitMiddleware, TailleCorpsMiddleware
 from app.core.resilience import Disjoncteur
 from app.routers import admin, artistes, mots, notifications, revisions, sante, sync, systeme
-from app.services import exercices_prets, notifications_mots, pause, push_web, reglages
+from app.services import (
+    alimentation,
+    exercices_prets,
+    notifications_mots,
+    pause,
+    push_web,
+    reglages,
+)
 from app.services.deepl_client import DeeplClient
 from app.services.deezer_client import DeezerClient
 from app.services.enrichissement import GestionnaireEnrichissement, Services
@@ -201,6 +208,8 @@ def creer_app(
             parametres.ollama_app,
         )
         await app.state.pause.appliquer_au_demarrage()
+        # « Tout couper » (Réglages → PC) : le script n'est lancé que sur le PC (PAUSE_PROCESSUS).
+        app.state.interrupteur = alimentation.interrupteur(parametres)
         if locataires.actif:
             await asyncio.to_thread(locataires.migrer_tous)
         journaliser(

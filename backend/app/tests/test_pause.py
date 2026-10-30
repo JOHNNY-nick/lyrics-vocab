@@ -25,6 +25,7 @@ def test_pause_puis_reprise(parametres, services, base_vide, tmp_path):
         assert client.get("/api/systeme").json() == {
             "pause": False,
             "depuis": None,
+            "arret": False,
             "proprietaire": True,
         }
         mot = _ajouter(client, "lowkey").json()

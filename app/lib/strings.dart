@@ -224,25 +224,31 @@ class S {
   static const sectionInformations = 'INFORMATIONS';
   static const sectionDonnees = 'DONNÉES';
   static const sectionPc = 'PC';
-  static const modePause = 'Mode pause';
-  static const mettreEnPause = 'Mettre en pause';
-  static const relancerIa = "Relancer l'IA";
-  static const etatEnMarche = "L'IA du PC est en marche";
-  static const etatEnPause = "Application en pause : l'IA du PC est arrêtée";
-  static const texteEnPause =
-      "Tes mots et la révision rapide restent disponibles. L'ajout de mots et les exercices "
-      "reprendront quand tu relanceras l'IA.";
-  static const sousTitrePause =
-      "Arrête l'IA du PC (environ 6 Go de mémoire libérés). La bibliothèque et la révision rapide "
-      "restent disponibles ; l'ajout de mots et les exercices reprennent à la relance.";
-  static const pauseActivee = 'Application en pause : l\'IA du PC est arrêtée.';
-  static const pauseTerminee = 'Application relancée : l\'IA redémarre (une dizaine de secondes).';
-  static const enPause = 'Application en pause';
+  static const toutCouper = 'Tout couper';
+  static const toutLancer = 'Tout lancer';
+  static const etatEnMarche = 'Tout est en marche sur le PC';
+  static const etatCoupe = 'Tout est coupé sur le PC';
+  static const etatRelance = 'Relance en cours sur le PC…';
+  static const texteCoupe =
+      "L'IA, la base et le serveur sont arrêtés ; seul un petit veilleur attend ta relance. "
+      'Tes mots déjà enregistrés sur ce téléphone restent consultables.';
+  static const texteRelance = 'Le serveur redémarre : environ une minute.';
+  static const sousTitreCouper =
+      "Arrête l'IA (environ 6 Go de mémoire libérés), la base et le serveur. Tu pourras tout "
+      'relancer ici, même à distance.';
+  static const confirmerCouperTitre = 'Tout couper sur le PC ?';
+  static const confirmerCouper =
+      "Personne ne pourra ajouter de mots ni faire d'exercices jusqu'à la relance, tes amis non "
+      'plus.';
+  static const toutCoupe = 'Tout est coupé sur le PC.';
+  static const relanceDemandee = 'Relance demandée : tout sera prêt dans environ une minute.';
+  static const toutRelance = 'Tout est relancé sur le PC.';
+  static const enPause = 'PC arrêté';
   static const ajoutEnPause =
-      "L'application est en pause sur le PC : tu peux consulter tes mots, mais l'ajout reprendra "
-      'à la relance (Réglages → Mode pause).';
+      "Le PC est arrêté : tu peux consulter tes mots, mais l'ajout reprendra à la relance "
+      '(Réglages → PC → Tout lancer).';
   static const revisionsEnPause =
-      "Application en pause : les phrases à traduire reprendront à la relance. La révision rapide "
+      'Le PC est arrêté : les phrases à traduire reprendront à la relance. La révision rapide '
       'reste disponible.';
   static const ajouterArtiste = 'Ajouter un artiste';
   static const modifierArtistes = 'Modifier mes artistes';
