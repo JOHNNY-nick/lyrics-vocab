@@ -68,4 +68,69 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('version web, tout coupé : écran « Tout lancer », puis retour à l\'application', (tester) async {
+    var arret = true;
+    final demandes = <bool>[];
+    final serveur = FauxServeur((r, c) {
+      if (r.path.endsWith('/systeme') && r.method == 'PUT') {
+        demandes.add(c!['arret'] as bool);
+        arret = false; // le veilleur relance tout
+        return (202, {'pause': true, 'arret': true, 'demarrage': true, 'proprietaire': true});
+      }
+      if (r.path.endsWith('/systeme')) return (200, {'pause': arret, 'arret': arret, 'proprietaire': true});
+      if (r.path.endsWith('/health')) return (200, {...santeOk(), 'pause': arret, 'arret': arret});
+      if (arret) return (503, {'code': 'application_arretee', 'message': 'arrêté', 'details': {}});
+      if (r.path.endsWith('/reglages')) return (200, const Reglages().toJson());
+      if (r.path.endsWith('/artistes-preferes')) {
+        return (
+          200,
+          [
+            {'nom': 'Drake'},
+          ],
+        );
+      }
+      if (r.path.endsWith('/revisions/dues')) {
+        return (200, {'items': [], 'total_dus': 0, 'jour': '2026-10-22', 'serie': 0});
+      }
+      if (r.path.endsWith('/mots')) return (200, {'items': [], 'total': 0, 'page': 1, 'taille': 50});
+      return (200, santeOk());
+    });
+    final api = apiDeTest(serveur);
+    final env = Environnement(
+      mobile: false,
+      api: api,
+      depot: DepotApi(api),
+      connectivite: ConnectiviteNeutre(),
+      notifications: NotificationsNeutres(),
+    );
+    final prefs = MagasinMemoire();
+    await prefs.ecrire(Meta.onboardingFait, {'v': true});
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [environnementProvider.overrideWithValue(env), prefsProvider.overrideWithValue(prefs)],
+        child: const Application(),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    // Pas l'erreur « Le serveur ne répond pas » : l'état réel et le bouton de relance.
+    expect(find.text(S.serveurMuet), findsNothing);
+    expect(find.text(S.etatCoupe), findsOneWidget);
+    await tester.tap(find.text(S.toutLancer));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 4));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(demandes, [false]);
+    expect(find.text(S.etatCoupe), findsNothing);
+    expect(find.text(S.navReglages), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
 }

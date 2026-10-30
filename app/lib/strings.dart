@@ -233,6 +233,11 @@ class S {
       "L'IA, la base et le serveur sont arrêtés ; seul un petit veilleur attend ta relance. "
       'Tes mots déjà enregistrés sur ce téléphone restent consultables.';
   static const texteRelance = 'Le serveur redémarre : environ une minute.';
+  static const texteCoupeWeb =
+      "L'IA, la base et le serveur du PC sont arrêtés. Relance tout pour retrouver tes mots "
+      'et tes révisions.';
+  static const texteCoupeAmi =
+      "Le PC est arrêté pour le moment. Réessaie plus tard : son propriétaire doit tout relancer.";
   static const sousTitreCouper =
       "Arrête l'IA (environ 6 Go de mémoire libérés), la base et le serveur. Tu pourras tout "
       'relancer ici, même à distance.';

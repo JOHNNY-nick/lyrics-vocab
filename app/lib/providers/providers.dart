@@ -65,6 +65,7 @@ class EtatConnexionUI {
     this.versionServeur,
     this.apk,
     this.pause = false,
+    this.arret = false,
   });
   final EtatConnexion etat;
   final bool syncTerminee;
@@ -76,6 +77,9 @@ class EtatConnexionUI {
   /// PC en mode pause : consultation seulement (pas d'ajout de mots ni d'exercices).
   final bool pause;
 
+  /// Tout est coupé sur le PC : seul le veilleur répond (version web : écran « Tout lancer »).
+  final bool arret;
+
   bool get joignable => etat == EtatConnexion.enLigne || etat == EtatConnexion.synchronisation;
 
   EtatConnexionUI copyWith({
@@ -86,6 +90,7 @@ class EtatConnexionUI {
     String? versionServeur,
     Map<String, dynamic>? apk,
     bool? pause,
+    bool? arret,
   }) => EtatConnexionUI(
     etat: etat ?? this.etat,
     syncTerminee: syncTerminee ?? this.syncTerminee,
@@ -94,6 +99,7 @@ class EtatConnexionUI {
     versionServeur: versionServeur ?? this.versionServeur,
     apk: apk ?? this.apk,
     pause: pause ?? this.pause,
+    arret: arret ?? this.arret,
   );
 }
 
@@ -115,6 +121,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
       versionServeur: sante?.version,
       apk: sante?.apk,
       pause: sante?.pause,
+      arret: sante?.arret,
     );
     if (resultat == ResultatSync.termine) {
       state = state.copyWith(syncTerminee: true);
@@ -139,6 +146,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
       versionServeur: sante?.version,
       apk: sante?.apk,
       pause: sante?.pause,
+      arret: sante?.arret ?? false,
     );
     return sante != null && !codeRefuse;
   }

@@ -214,12 +214,82 @@ class _RacineState extends ConsumerState<Racine> {
       enfant = const _ServeurMuet();
     } else if (connexion.etat == EtatConnexion.codeAccesRequis) {
       enfant = const CodeAccesScreen();
+    } else if (!env.mobile && connexion.arret) {
+      // Version web : rien n'est gardé sur l'appareil, il n'y a rien à consulter.
+      enfant = const _PcCoupe();
     } else if (!_onboardingFait) {
       enfant = OnboardingScreen(onTermine: _terminerOnboarding);
     } else {
       enfant = const Shell();
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(value: style, child: enfant);
+  }
+}
+
+/// Version web, tout coupé sur le PC (seul le veilleur répond) : « Tout lancer » pour le
+/// propriétaire, « Réessayer » pour les autres.
+class _PcCoupe extends ConsumerStatefulWidget {
+  const _PcCoupe();
+
+  @override
+  ConsumerState<_PcCoupe> createState() => _PcCoupeState();
+}
+
+class _PcCoupeState extends ConsumerState<_PcCoupe> {
+  /// Interrogations du PC pendant la relance : toutes les 3 s, 2 min au plus.
+  static const _intervalle = Duration(seconds: 3);
+  static const _essais = 40;
+
+  bool _relance = false;
+
+  Future<void> _toutLancer() async {
+    setState(() => _relance = true);
+    final connexion = ref.read(connexionProvider.notifier);
+    try {
+      await ref.read(environnementProvider).api.alimenter(arret: false);
+      for (var i = 0; i < _essais && mounted; i++) {
+        await Future<void>.delayed(_intervalle);
+        // Le serveur ne répond pas pendant la bascule : on réessaie.
+        if (await connexion.verifier() && !ref.read(connexionProvider).arret) {
+          ref.read(versionDonneesProvider.notifier).state++;
+          return;
+        }
+      }
+    } on Exception {
+      if (mounted) afficherMessage(context, S.serveurMuet);
+    }
+    if (mounted) setState(() => _relance = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final systeme = ref.watch(systemeProvider).valueOrNull;
+    final proprietaire = systeme?['proprietaire'] == true;
+    final relance = _relance || systeme?['demarrage'] == true;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Espaces.margeEcran),
+          child: ContenuCentre(
+            largeurMax: Tailles.carteRevisionPcMax,
+            child: EtatVide(
+              icone: Icones.nuage,
+              titre: relance ? S.etatRelance : S.etatCoupe,
+              texte: relance ? S.texteRelance : (proprietaire ? S.texteCoupeWeb : S.texteCoupeAmi),
+              action: relance ? null : (proprietaire ? S.toutLancer : S.reessayer),
+              onAction: relance
+                  ? null
+                  : (proprietaire
+                        ? _toutLancer
+                        : () async {
+                            ref.invalidate(systemeProvider);
+                            await ref.read(connexionProvider.notifier).verifier();
+                          }),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
