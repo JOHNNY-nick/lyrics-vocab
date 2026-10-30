@@ -9,12 +9,24 @@ $Pg = "$Racine/postgresql/bin"
 $Donnees = "$Racine/pgdata"
 $Journaux = "$Racine/logs"
 $Arret = "$Racine/etat/arret.json"
+$Pause = "$Racine/etat/pause.json"
 $Python = "$Racine/depot/backend/.venv/Scripts/python.exe"
+$Ollama = "$env:LOCALAPPDATA/Programs/Ollama/ollama.exe"
 New-Item -ItemType Directory -Force $Journaux | Out-Null
 
 function Journal([string]$Message) {
     Add-Content -Path "$Journaux/demarrage.log" -Encoding utf8 `
         -Value ("{0} {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $Message)
+}
+
+# IA : seulement le moteur d'Ollama (ollama serve), sans fenêtre. L'application Ollama (icône
+# et fenêtre) n'est plus lancée : elle ouvrait sa fenêtre et un terminal à chaque démarrage.
+# Rien en mode pause (etat/pause.json) ni quand tout est coupé.
+function DemarrerOllama {
+    if ((Test-Path $Pause) -or -not (Test-Path $Ollama)) { return }
+    if (Get-Process ollama -ErrorAction SilentlyContinue) { return }
+    Journal "démarrage de l'IA (ollama serve)"
+    Start-Process -FilePath "conhost.exe" -WindowStyle Hidden -ArgumentList @("--headless", "`"$Ollama`"", "serve")
 }
 
 # PostgreSQL embarqué (installation sans service Windows, voir DECISIONS.md).
@@ -53,6 +65,7 @@ while ($true) {
         & $Python -m app.veilleur *>> "$Journaux/veilleur.log"
         Journal "arrêt du veilleur (code $LASTEXITCODE), nouvelle tentative dans 60 s"
     } else {
+        DemarrerOllama
         DemarrerPostgres
         Journal "démarrage du backend"
         # Ports 8000 (le PC lui-même) et 8001 (Tailscale et Internet, code exigé) : app/serveur.py.

@@ -112,12 +112,12 @@ function Demarrer {
     foreach ($P in (Processus "start_backend\.ps1|-m app\.veilleur")) {
         Stop-Process -Id $P.ProcessId -Force -ErrorAction SilentlyContinue
     }
-    if (Test-Path $LienOllamaPause) { Move-Item $LienOllamaPause $LienOllama -Force }
-    if (-not (Get-Process ollama -ErrorAction SilentlyContinue) -and (Test-Path "$Ollama/ollama app.exe")) {
-        Start-Process "$Ollama/ollama app.exe"
-    }
+    # L'application Ollama (icône et fenêtre) n'est plus lancée, ni ici ni avec Windows : elle
+    # ouvrait sa fenêtre et un terminal. Le raccourci de démarrage reste donc renommé.
+    if (Test-Path $LienOllama) { Move-Item $LienOllama $LienOllamaPause -Force }
     foreach ($T in $Taches) { Enable-ScheduledTask -TaskName $T -ErrorAction SilentlyContinue | Out-Null }
-    # start_backend.ps1 démarre PostgreSQL puis le backend ; tunnel.ps1 publie l'adresse Funnel.
+    # start_backend.ps1 démarre l'IA (ollama serve, sans fenêtre), PostgreSQL puis le backend ;
+    # tunnel.ps1 publie l'adresse Funnel.
     Start-ScheduledTask -TaskName "Lyrics Vocab Backend"
     if ((Processus "tunnel\.ps1").Count -eq 0) { Start-ScheduledTask -TaskName "Lyrics Vocab Tunnel" }
     Attendre "backend" 90

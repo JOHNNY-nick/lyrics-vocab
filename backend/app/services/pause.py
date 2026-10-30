@@ -37,19 +37,24 @@ def arreter_ollama() -> None:
 
 
 def lancer_ollama(chemin: str) -> bool:
-    """Lance l'application Ollama (icône de la barre des tâches, qui démarre le service)."""
+    """Lance le moteur d'Ollama (`ollama serve`) sans fenêtre, dans le dossier de [chemin]
+    (l'application Ollama ouvrait sa fenêtre et un terminal)."""
     if sys.platform != "win32":
         return False
-    exe = Path(chemin) if chemin else None
-    if exe is None or not exe.exists():
-        exe = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama app.exe"
+    dossier = Path(chemin).parent if chemin else None
+    if dossier is None or not (dossier / "ollama.exe").exists():
+        dossier = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama"
+    exe = dossier / "ollama.exe"
     if not exe.exists():
         journaliser("pause_ollama_introuvable", "avertissement", chemin=str(exe))
         return False
     subprocess.Popen(  # noqa: S603 - chemin de l'installation d'Ollama
-        [str(exe)],
+        [str(exe), "serve"],
         close_fds=True,
-        creationflags=getattr(subprocess, "DETACHED_PROCESS", 0)
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
         | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
     )
     return True
