@@ -23,8 +23,10 @@ function DemarrerPostgres {
     & "$Pg/pg_isready.exe" -h 127.0.0.1 -p 5432 -q
     if ($LASTEXITCODE -eq 0) { return }
     Journal "démarrage de PostgreSQL"
-    Start-Process -FilePath "$Pg/pg_ctl.exe" -WindowStyle Hidden `
-        -ArgumentList @("-D", "`"$Donnees`"", "-l", "`"$Journaux/pg_ctl.log`"", "start")
+    # Console à part (PostgreSQL survit à ce script), sans fenêtre : avec Windows Terminal par
+    # défaut, -WindowStyle Hidden en ouvrait une un instant.
+    Start-Process -FilePath "conhost.exe" -WindowStyle Hidden `
+        -ArgumentList @("--headless", "`"$Pg/pg_ctl.exe`"", "-D", "`"$Donnees`"", "-l", "`"$Journaux/pg_ctl.log`"", "start")
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 2
         & "$Pg/pg_isready.exe" -h 127.0.0.1 -p 5432 -q
