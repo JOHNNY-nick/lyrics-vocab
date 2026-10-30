@@ -89,8 +89,9 @@ function Arreter {
     }
     # 3. Base de données : arrêt propre.
     if (Test-Path "$Pg/pg_ctl.exe") { & "$Pg/pg_ctl.exe" -D "$Racine/pgdata" stop -m fast *> $null }
-    # 4. IA : modèle déchargé, puis Ollama fermé ; plus de lancement à l'ouverture de session.
-    if (Get-Command ollama -ErrorAction SilentlyContinue) { & ollama stop llama3.1:8b *> $null }
+    # 4. IA : Ollama fermé (le modèle est déchargé avec lui) ; plus de lancement à l'ouverture de
+    #    session. Pas de « ollama stop » : IA déjà arrêtée, cette commande relance Ollama, qui
+    #    garde sa sortie ouverte, et le script attendait sans fin (le veilleur ne démarrait pas).
     Get-Process "ollama app", ollama, llama-server -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     if (Test-Path $LienOllama) { Move-Item $LienOllama $LienOllamaPause -Force }
     # 5. Veilleur et tunnel (tâches réactivées si l'ancienne version de ce script les avait
