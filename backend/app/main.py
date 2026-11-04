@@ -33,6 +33,7 @@ from app.services import (
     exercices_prets,
     notifications_mots,
     pause,
+    preparation,
     push_web,
     reglages,
 )
@@ -208,6 +209,8 @@ def creer_app(
             parametres.ollama_app,
         )
         await app.state.pause.appliquer_au_demarrage()
+        # Barre de relance de l'application : finie tout de suite sans tâches de fond (tests).
+        app.state.preparation = preparation.Preparation(en_cours=demarrer_taches)
         # « Tout couper » (Réglages → PC) : le script n'est lancé que sur le PC (PAUSE_PROCESSUS).
         app.state.interrupteur = alimentation.interrupteur(parametres)
         if locataires.actif:
@@ -220,9 +223,15 @@ def creer_app(
         )
         if demarrer_taches:
             gestion.demarrer()
-            gestion.reprendre(au_demarrage=True)
-            asyncio.create_task(conteneur.ollama.disponible())
-            preparation = asyncio.create_task(
+
+            async def preparer_puis_reprendre() -> None:
+                # Les fiches en attente (souvent une vingtaine) reprennent une fois l'IA prête :
+                # lancées pendant le chargement du modèle, elles échouaient ou le ralentissaient.
+                await preparation.preparer(app.state.preparation, conteneur.ollama)
+                gestion.reprendre(au_demarrage=True)
+
+            demarrage = asyncio.create_task(preparer_puis_reprendre())
+            exercices = asyncio.create_task(
                 exercices_prets.boucle(lambda: [loc.services for loc in locataires.tous()])
             )
             # Bases des utilisateurs existantes : reprise de leurs enrichissements.
@@ -236,7 +245,8 @@ def creer_app(
             yield
         finally:
             if demarrer_taches:
-                preparation.cancel()
+                demarrage.cancel()
+                exercices.cancel()
                 notifications.cancel()
                 connexions.cancel()
                 envois_push.cancel()

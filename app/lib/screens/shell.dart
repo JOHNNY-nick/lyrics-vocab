@@ -208,10 +208,14 @@ class BandeauxEtat extends ConsumerWidget {
     final env = ref.watch(environnementProvider);
     final connexion = ref.watch(connexionProvider);
     final file = ref.watch(fileActionsProvider);
+    final relance = ref.watch(relanceProvider);
     final bandeaux = <Widget>[];
     if (env.mobile) {
       if (connexion.etat == EtatConnexion.horsLigne) {
         bandeaux.add(const BandeauEtat(type: TypeBandeau.horsLigne, texte: S.horsLigne));
+      } else if (relance.active) {
+        // Pendant la relance, le PC ne répond pas quelques secondes : ce n'est pas une panne.
+        bandeaux.add(_BandeauRelance(relance));
       } else if (connexion.etat == EtatConnexion.pcInjoignable) {
         bandeaux.add(const BandeauEtat(type: TypeBandeau.pcInjoignable, texte: S.pcInjoignable));
       }
@@ -227,4 +231,18 @@ class BandeauxEtat extends ConsumerWidget {
     if (bandeaux.isEmpty) return const SizedBox.shrink();
     return SafeArea(bottom: false, child: Column(children: bandeaux));
   }
+}
+
+/// Relance du PC en cours (mobile) : barre et étape, jusqu'à « Tout est prêt ».
+class _BandeauRelance extends ConsumerWidget {
+  const _BandeauRelance(this.relance);
+  final EtatRelance relance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: Espaces.e16, vertical: Espaces.e8),
+    color: context.couleurs.fond,
+    child: SuiviRelance(etat: relance, onReessayer: ref.read(relanceProvider.notifier).suivre),
+  );
 }

@@ -243,10 +243,31 @@ class Sante {
     this.alerteSauvegarde = false,
     this.pause = false,
     this.arret = false,
+    this.baseOk = true,
+    this.iaPrete = false,
+    this.modeleCharge = false,
+    this.preparationEnCours = false,
+    this.relanceDemandee = false,
   });
   final String version;
   final String versionClientMin;
   final String ollama;
+
+  /// Base de données joignable (le serveur répond même quand elle ne l'est pas).
+  final bool baseOk;
+
+  /// Préparation qui suit un démarrage du serveur (barre de relance) : IA joignable, modèle
+  /// chargé ; [preparationEnCours] tant que le serveur y travaille.
+  final bool iaPrete;
+  final bool modeleCharge;
+  final bool preparationEnCours;
+
+  /// Le veilleur a reçu « Tout lancer » (depuis cet appareil ou un autre).
+  final bool relanceDemandee;
+
+  /// Relance en cours : le veilleur relance tout, ou le serveur répond mais l'ajout d'un mot
+  /// échouerait encore.
+  bool get enPreparation => arret ? relanceDemandee : (!baseOk || preparationEnCours);
   final int? curseur;
   final Map<String, dynamic>? apk;
   final String? derniereSauvegarde;
@@ -268,6 +289,12 @@ class Sante {
     alerteSauvegarde: json['alerte_sauvegarde'] as bool? ?? false,
     pause: json['pause'] as bool? ?? false,
     arret: json['arret'] as bool? ?? false,
+    // Serveur d'avant la barre de relance : aucun champ, donc considéré comme prêt.
+    baseOk: (json['base'] as String? ?? 'ok') == 'ok',
+    iaPrete: (json['preparation'] as Map?)?['ia'] as bool? ?? json['ollama'] == 'ok',
+    modeleCharge: (json['preparation'] as Map?)?['modele'] as bool? ?? json['ollama'] == 'ok',
+    preparationEnCours: (json['preparation'] as Map?)?['en_cours'] as bool? ?? false,
+    relanceDemandee: json['demarrage'] as bool? ?? false,
   );
 }
 

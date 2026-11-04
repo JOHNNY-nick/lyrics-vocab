@@ -1,5 +1,6 @@
 // Fournisseurs Riverpod (22.2). Les écrans ne lisent que ces fournisseurs (FLU-01, CLI-06).
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,6 +124,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
       pause: sante?.pause,
       arret: sante?.arret,
     );
+    if (sante != null && sante.enPreparation) ref.read(relanceProvider.notifier).suivre();
     if (resultat == ResultatSync.termine) {
       state = state.copyWith(syncTerminee: true);
       _effacement?.cancel();
@@ -148,6 +150,7 @@ class ConnexionNotifier extends StateNotifier<EtatConnexionUI> {
       pause: sante?.pause,
       arret: sante?.arret ?? false,
     );
+    if (sante != null && sante.enPreparation) ref.read(relanceProvider.notifier).suivre();
     return sante != null && !codeRefuse;
   }
 
@@ -177,6 +180,147 @@ final systemeProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
 final connexionProvider = StateNotifierProvider<ConnexionNotifier, EtatConnexionUI>(
   (ref) => ConnexionNotifier(ref),
 );
+
+// --- Relance du PC (barre de relance) -----------------------------------------------------
+
+/// Étapes d'une relance, dans l'ordre : demande reçue, serveur redémarré, base ouverte, IA
+/// démarrée, modèle chargé. La barre n'est pleine qu'une fois toutes franchies : l'ajout d'un
+/// mot fonctionne alors (backend/app/services/preparation.py).
+const nombreEtapesRelance = 5;
+
+/// Durée habituelle de chaque étape (s), pour que la barre avance aussi pendant une étape.
+const _dureesEtapes = [2.0, 8.0, 2.0, 4.0, 15.0];
+
+@immutable
+class EtatRelance {
+  const EtatRelance({
+    this.active = false,
+    this.franchies = 0,
+    this.progression = 0,
+    this.iaManquante = false,
+    this.echec = false,
+  });
+
+  /// Barre affichée (version web : à la place de l'application).
+  final bool active;
+
+  /// Étapes franchies, de 0 à [nombreEtapesRelance].
+  final int franchies;
+
+  /// Remplissage de la barre (0 à 1), qui avance aussi entre deux étapes.
+  final double progression;
+
+  /// Tout est prêt sauf l'IA (Ollama absent ou modèle non chargé).
+  final bool iaManquante;
+
+  /// Le PC n'a pas fini dans le délai : un bouton permet de reprendre le suivi.
+  final bool echec;
+
+  bool get terminee => franchies >= nombreEtapesRelance;
+}
+
+/// Suit une relance jusqu'au bout, quel que soit l'écran affiché : pendant la bascule, le PC
+/// ne répond pas quelques secondes, ce qui n'est pas une panne.
+class RelanceNotifier extends StateNotifier<EtatRelance> {
+  RelanceNotifier(this.ref) : super(const EtatRelance());
+  final Ref ref;
+
+  /// Interrogations du PC : chaque seconde et demie, 4 minutes au plus (chargement du modèle
+  /// lent compris).
+  static const intervalle = Duration(milliseconds: 1500);
+  static const essaisMax = 160;
+
+  /// Délai avant de rendre la main une fois tout prêt (le message « Tout est prêt » se lit).
+  static const delaiFin = Duration(seconds: 2);
+
+  bool _enCours = false;
+
+  /// « Tout lancer » : envoie la demande au veilleur puis suit la relance. Faux si le PC n'a
+  /// pas reçu la demande.
+  Future<bool> lancer() async {
+    if (_enCours) return true;
+    _demarrer();
+    try {
+      await ref.read(environnementProvider).api.alimenter(arret: false);
+    } on Exception {
+      _enCours = false;
+      if (mounted) state = const EtatRelance();
+      return false;
+    }
+    unawaited(_suivre());
+    return true;
+  }
+
+  /// Relance déjà en cours sur le PC (lancée ailleurs, ou application ouverte pendant un
+  /// démarrage) : suit sans rien demander.
+  void suivre() {
+    if (_enCours) return;
+    _demarrer();
+    unawaited(_suivre());
+  }
+
+  void _demarrer() {
+    _enCours = true;
+    state = const EtatRelance(active: true, franchies: 1, progression: 1 / nombreEtapesRelance);
+  }
+
+  /// Étapes franchies d'après la santé du PC ; null : le PC ne répond pas (bascule).
+  static int franchiesDepuis(Sante? sante) {
+    if (sante == null || sante.arret) return 1;
+    if (!sante.baseOk) return 2;
+    // Mode pause : l'IA reste arrêtée exprès, rien d'autre à attendre.
+    if (sante.pause || !sante.preparationEnCours) return nombreEtapesRelance;
+    return sante.iaPrete ? 4 : 3;
+  }
+
+  Future<void> _suivre() async {
+    final api = ref.read(environnementProvider).api;
+    var franchies = state.franchies;
+    var essaisEtape = 0;
+    Sante? sante;
+    for (var i = 0; i < essaisMax && mounted; i++) {
+      await Future<void>.delayed(intervalle);
+      if (!mounted) return;
+      sante = await api.sante();
+      final atteintes = franchiesDepuis(sante);
+      // La barre ne recule jamais, même si une réponse arrive dans le désordre.
+      if (atteintes > franchies) {
+        franchies = atteintes;
+        essaisEtape = 0;
+      } else {
+        essaisEtape++;
+      }
+      if (franchies >= nombreEtapesRelance) break;
+      final duree = _dureesEtapes[franchies];
+      final avance = 0.9 * (1 - math.exp(-essaisEtape * intervalle.inMilliseconds / 1000 / duree));
+      state = EtatRelance(
+        active: true,
+        franchies: franchies,
+        progression: (franchies + avance) / nombreEtapesRelance,
+      );
+    }
+    if (!mounted) return;
+    if (franchies < nombreEtapesRelance) {
+      _enCours = false;
+      state = EtatRelance(active: true, franchies: franchies, progression: state.progression, echec: true);
+      return;
+    }
+    state = EtatRelance(
+      active: true,
+      franchies: nombreEtapesRelance,
+      progression: 1,
+      iaManquante: sante != null && !sante.pause && !sante.modeleCharge,
+    );
+    ref.invalidate(systemeProvider);
+    await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
+    await Future<void>.delayed(delaiFin);
+    if (!mounted) return;
+    _enCours = false;
+    state = const EtatRelance();
+  }
+}
+
+final relanceProvider = StateNotifierProvider<RelanceNotifier, EtatRelance>((ref) => RelanceNotifier(ref));
 
 @immutable
 class EtatFile {

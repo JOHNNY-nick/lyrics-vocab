@@ -4,6 +4,7 @@ Utilisé comme source de paroles quand aucune clé Musixmatch n'est configurée.
 renvoie les paroles complètes ; seul l'extrait de 2 lignes est conservé (C1, MAT-16).
 """
 
+import asyncio
 import re
 
 from app.services.normalisation import sans_accents
@@ -11,6 +12,10 @@ from app.services.types_externes import ClientExterne, MorceauExterne, verifier_
 
 ADRESSE_LRCLIB = "https://lrclib.net/api"
 AGENT = "LyricsVocab/1.0 (application personnelle)"
+# Recherches simultanées, tous utilisateurs et tous mots confondus (le client est partagé) :
+# au redémarrage, une vingtaine de fiches reprises ensemble envoyaient plus de 10 recherches à
+# la fois ; LRCLIB répondait 429 et le disjoncteur coupait la source 5 minutes.
+RECHERCHES_SIMULTANEES = 3
 
 
 def _comparable(texte: str) -> str:
@@ -52,12 +57,14 @@ class LrclibClient(ClientExterne):
     def __init__(self, *args, adresse: str = ADRESSE_LRCLIB, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.adresse = adresse
+        self._simultanees = asyncio.Semaphore(RECHERCHES_SIMULTANEES)
 
     async def _rechercher(self, q: str) -> list[dict]:
         async def appel() -> list[dict]:
-            reponse = await self.http.get(
-                f"{self.adresse}/search", params={"q": q}, headers={"User-Agent": AGENT}
-            )
+            async with self._simultanees:
+                reponse = await self.http.get(
+                    f"{self.adresse}/search", params={"q": q}, headers={"User-Agent": AGENT}
+                )
             verifier_statut_http(reponse)
             if reponse.status_code == 404:
                 return []

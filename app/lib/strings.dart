@@ -232,7 +232,22 @@ class S {
   static const texteCoupe =
       "L'IA, la base et le serveur sont arrêtés ; seul un petit veilleur attend ta relance. "
       'Tes mots déjà enregistrés sur ce téléphone restent consultables.';
-  static const texteRelance = 'Le serveur redémarre : environ une minute.';
+  // Barre de relance : étape en cours, dans l'ordre (providers.dart, nombreEtapesRelance).
+  static const etapesRelance = [
+    'Envoi de la demande au PC…',
+    'Redémarrage du serveur…',
+    'Ouverture de la base de données…',
+    "Démarrage de l'IA…",
+    "Chargement du modèle d'IA…",
+  ];
+  static const toutEstPret = 'Tout est prêt';
+  static const toutEstPretSansIa =
+      "Tout est prêt, sauf l'IA : les fiches se rempliront dès qu'elle répondra.";
+  static const attendsLaFin = "Attends la fin de la barre avant d'ajouter un mot.";
+  static const relanceTropLongue = 'Le PC met plus de temps que prévu.';
+  static const relanceTropLongueTexte =
+      "Il est peut-être encore en train de démarrer. Réessaie dans un moment.";
+  static String pourcentageRelance(double valeur) => '${(valeur * 100).round()} %';
   static const texteCoupeWeb =
       "L'IA, la base et le serveur du PC sont arrêtés. Relance tout pour retrouver tes mots "
       'et tes révisions.';
@@ -246,8 +261,6 @@ class S {
       "Personne ne pourra ajouter de mots ni faire d'exercices jusqu'à la relance, tes amis non "
       'plus.';
   static const toutCoupe = 'Tout est coupé sur le PC.';
-  static const relanceDemandee = 'Relance demandée : tout sera prêt dans environ une minute.';
-  static const toutRelance = 'Tout est relancé sur le PC.';
   static const enPause = 'PC arrêté';
   static const ajoutEnPause =
       "Le PC est arrêté : tu peux consulter tes mots, mais l'ajout reprendra à la relance "

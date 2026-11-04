@@ -1,6 +1,7 @@
 """Pipeline d'enrichissement d'un mot et tâches de fond (D.1, 39.1, ENR-01 à ENR-08)."""
 
 import asyncio
+import itertools
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -454,6 +455,9 @@ async def _rien() -> None:
 
 
 ATTENTE_PAUSE_S = 15
+# Ordre de la file : un mot ajouté (ou ouvert) par l'utilisateur passe avant les reprises de fond.
+PRIORITE_UTILISATEUR = 0
+PRIORITE_REPRISE = 1
 
 
 class GestionnaireEnrichissement:
@@ -461,7 +465,9 @@ class GestionnaireEnrichissement:
 
     def __init__(self, services: Services) -> None:
         self.services = services
-        self.file: asyncio.Queue[tuple[uuid.UUID, bool]] = asyncio.Queue()
+        # (priorité, ordre d'arrivée, mot, forcer) : premier arrivé, premier servi à priorité égale.
+        self.file: asyncio.PriorityQueue[tuple[int, int, uuid.UUID, bool]] = asyncio.PriorityQueue()
+        self._ordre = itertools.count()
         self.en_attente: set[uuid.UUID] = set()
         self.en_cours: set[uuid.UUID] = set()
         self.derniere_tentative: dict[uuid.UUID, float] = {}
@@ -481,27 +487,31 @@ class GestionnaireEnrichissement:
         await asyncio.gather(*self._travailleurs, return_exceptions=True)
         self._travailleurs.clear()
 
-    def soumettre(self, mot_id: uuid.UUID, forcer_extraits: bool = False) -> bool:
-        """Ajoute un mot à la file absent ; appelable depuis tout thread."""
+    def soumettre(
+        self, mot_id: uuid.UUID, forcer_extraits: bool = False, reprise: bool = False
+    ) -> bool:
+        """Ajoute un mot à la file absent ; appelable depuis tout thread. [reprise] : tâche de
+        fond, servie après les demandes de l'utilisateur."""
         if self.occupe(mot_id):
             return False
         self.derniere_tentative[mot_id] = time.monotonic()
+        priorite = PRIORITE_REPRISE if reprise else PRIORITE_UTILISATEUR
         boucle = self._boucle
         try:
             courante = asyncio.get_running_loop()
         except RuntimeError:
             courante = None
         if boucle is None or courante is boucle:
-            self._ajouter(mot_id, forcer_extraits)
+            self._ajouter(mot_id, forcer_extraits, priorite)
         else:
-            boucle.call_soon_threadsafe(self._ajouter, mot_id, forcer_extraits)
+            boucle.call_soon_threadsafe(self._ajouter, mot_id, forcer_extraits, priorite)
         return True
 
-    def _ajouter(self, mot_id: uuid.UUID, forcer_extraits: bool) -> None:
+    def _ajouter(self, mot_id: uuid.UUID, forcer_extraits: bool, priorite: int) -> None:
         if mot_id in self.en_attente or mot_id in self.en_cours:
             return
         self.en_attente.add(mot_id)
-        self.file.put_nowait((mot_id, forcer_extraits))
+        self.file.put_nowait((priorite, next(self._ordre), mot_id, forcer_extraits))
 
     def occupe(self, mot_id: uuid.UUID) -> bool:
         """Vrai si le mot est en file ou en cours."""
@@ -509,7 +519,7 @@ class GestionnaireEnrichissement:
 
     async def _travailler(self) -> None:
         while True:
-            mot_id, forcer = await self.file.get()
+            _, _, mot_id, forcer = await self.file.get()
             # Mode pause : le mot reste en file jusqu'à la reprise (rien n'est marqué en échec).
             while getattr(self.services.ollama, "en_pause", False):
                 await asyncio.sleep(ATTENTE_PAUSE_S)
@@ -572,7 +582,7 @@ class GestionnaireEnrichissement:
             ).all()
         soumis = 0
         for mot_id in [*identifiants, *incomplets]:
-            soumis += int(self.soumettre(mot_id))
+            soumis += int(self.soumettre(mot_id, reprise=True))
         return soumis
 
     def relancer_si_utile(self, mot: Mot) -> bool:

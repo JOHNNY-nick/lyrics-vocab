@@ -14,6 +14,7 @@ CONSERVATION_MODELE = "60m"  # pas de rechargement après une pause
 TEMPERATURE = 0.2
 DELAI_SANTE_S = 2
 CACHE_SANTE_S = 60
+DELAI_CHARGEMENT_S = 180  # modèle d'environ 5 Go lu sur le disque
 
 
 class OllamaClient:
@@ -75,11 +76,12 @@ class OllamaClient:
         self._sante = (self.horloge(), False)
         raise IaIndisponible() from derniere
 
-    async def disponible(self) -> bool:
-        """Contrôle /api/tags avec un délai de 2 s, mis en cache 60 s (IA-24)."""
+    async def disponible(self, forcer: bool = False) -> bool:
+        """Contrôle /api/tags avec un délai de 2 s, mis en cache 60 s (IA-24) ; [forcer] ignore
+        le cache (préparation du démarrage, où Ollama démarre en même temps que le backend)."""
         if self.en_pause:
             return False
-        if self._sante and self.horloge() - self._sante[0] < CACHE_SANTE_S:
+        if not forcer and self._sante and self.horloge() - self._sante[0] < CACHE_SANTE_S:
             return self._sante[1]
         try:
             reponse = await self.http.get(f"{self.adresse}/api/tags", timeout=DELAI_SANTE_S)
@@ -97,6 +99,23 @@ class OllamaClient:
 
     def oublier_etat(self) -> None:
         self._sante = None
+
+    async def charger(self) -> bool:
+        """Charge le modèle en mémoire sans rien générer (requête sans prompt), pour que le
+        premier mot ajouté après un démarrage n'attende pas ce chargement."""
+        if self.en_pause:
+            return False
+        try:
+            reponse = await self.http.post(
+                f"{self.adresse}/api/generate",
+                json={"model": self.modele, "keep_alive": CONSERVATION_MODELE},
+                timeout=DELAI_CHARGEMENT_S,
+            )
+            reponse.raise_for_status()
+        except httpx.HTTPError:
+            return False
+        self._sante = (self.horloge(), True)
+        return True
 
     async def decharger(self) -> None:
         """Décharge le modèle de la mémoire (keep_alive 0) ; sans effet si Ollama est arrêté."""

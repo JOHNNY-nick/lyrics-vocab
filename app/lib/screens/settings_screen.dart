@@ -913,12 +913,11 @@ class _SectionPause extends ConsumerStatefulWidget {
 }
 
 class _SectionPauseState extends ConsumerState<_SectionPause> {
-  /// Interrogations du PC après une demande : toutes les 3 s, 2 min au plus.
+  /// Interrogations du PC après « Tout couper » : toutes les 3 s, 2 min au plus.
   static const _intervalle = Duration(seconds: 3);
   static const _essais = 40;
 
   bool _envoi = false;
-  bool _relance = false;
 
   Future<void> _toutCouper() async {
     final ok = await confirmer(
@@ -927,42 +926,40 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
       action: S.toutCouper,
       texte: S.confirmerCouper,
     );
-    if (ok && mounted) await _alimenter(arret: true);
+    if (ok && mounted) await _couper();
   }
 
-  Future<void> _alimenter({required bool arret}) async {
-    setState(() {
-      _envoi = true;
-      _relance = !arret;
-    });
-    try {
-      await ref.read(environnementProvider).api.alimenter(arret: arret);
-      if (!arret && mounted) afficherMessage(context, S.relanceDemandee);
-      final atteint = await _attendre(arret);
-      if (!mounted) return;
-      ref.invalidate(systemeProvider);
-      await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
-      if (atteint && mounted) afficherMessage(context, arret ? S.toutCoupe : S.toutRelance);
-    } on Exception {
-      if (mounted) afficherMessage(context, S.serveurMuet);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _envoi = false;
-          _relance = false;
-        });
-      }
+  /// Tout lancer : suivi par relanceProvider (barre de relance), même si l'écran change.
+  Future<void> _toutLancer() async {
+    if (!await ref.read(relanceProvider.notifier).lancer() && mounted) {
+      afficherMessage(context, S.serveurMuet);
     }
   }
 
-  /// Attend que le PC soit dans l'état demandé (le serveur ne répond pas pendant la bascule).
-  Future<bool> _attendre(bool arret) async {
+  Future<void> _couper() async {
+    setState(() => _envoi = true);
+    try {
+      await ref.read(environnementProvider).api.alimenter(arret: true);
+      final atteint = await _attendreArret();
+      if (!mounted) return;
+      ref.invalidate(systemeProvider);
+      await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
+      if (atteint && mounted) afficherMessage(context, S.toutCoupe);
+    } on Exception {
+      if (mounted) afficherMessage(context, S.serveurMuet);
+    } finally {
+      if (mounted) setState(() => _envoi = false);
+    }
+  }
+
+  /// Attend que seul le veilleur réponde (le serveur ne répond pas pendant la bascule).
+  Future<bool> _attendreArret() async {
     final api = ref.read(environnementProvider).api;
     for (var i = 0; i < _essais; i++) {
       await Future<void>.delayed(_intervalle);
       if (!mounted) return false;
       try {
-        if ((await api.etatSysteme())['arret'] == arret) return true;
+        if ((await api.etatSysteme())['arret'] == true) return true;
       } on Exception {
         // Bascule en cours.
       }
@@ -974,9 +971,9 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
   Widget build(BuildContext context) {
     final c = context.couleurs;
     final systeme = ref.watch(systemeProvider).valueOrNull;
+    final relance = ref.watch(relanceProvider);
     if (systeme == null || systeme['proprietaire'] != true) return const SizedBox.shrink();
-    final coupe = systeme['arret'] == true;
-    final relance = _relance || systeme['demarrage'] == true;
+    final coupe = systeme['arret'] == true && !relance.active;
     return CarteFiche(
       libelle: S.sectionPc,
       child: Padding(
@@ -985,21 +982,25 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              relance ? S.etatRelance : (coupe ? S.etatCoupe : S.etatEnMarche),
+              relance.active
+                  ? (relance.terminee ? S.toutEstPret : S.etatRelance)
+                  : (coupe ? S.etatCoupe : S.etatEnMarche),
               style: Textes.reglage.copyWith(color: coupe ? c.violet : c.encre),
             ),
             const SizedBox(height: Espaces.e4),
-            Text(
-              relance ? S.texteRelance : (coupe ? S.texteCoupe : S.sousTitreCouper),
-              style: Textes.legende.copyWith(color: c.texteSecondaire),
-            ),
-            const SizedBox(height: Espaces.e12),
-            BoutonPrincipal(
-              libelle: coupe ? S.toutLancer : S.toutCouper,
-              onPressed: _envoi || relance
-                  ? null
-                  : (coupe ? () => _alimenter(arret: false) : _toutCouper),
-            ),
+            if (relance.active)
+              SuiviRelance(etat: relance, onReessayer: ref.read(relanceProvider.notifier).suivre)
+            else ...[
+              Text(
+                coupe ? S.texteCoupe : S.sousTitreCouper,
+                style: Textes.legende.copyWith(color: c.texteSecondaire),
+              ),
+              const SizedBox(height: Espaces.e12),
+              BoutonPrincipal(
+                libelle: coupe ? S.toutLancer : S.toutCouper,
+                onPressed: _envoi ? null : (coupe ? _toutLancer : _toutCouper),
+              ),
+            ],
           ],
         ),
       ),

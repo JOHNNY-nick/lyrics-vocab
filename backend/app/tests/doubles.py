@@ -144,6 +144,7 @@ class FauxOllama:
     panne: bool = False
     en_pause: bool = False
     decharge: int = 0
+    charge: int = 0
     prompts: list[str] = field(default_factory=list)
     # Phrases d'exemple : réponse séparée pour ne pas consommer les réponses programmées.
     exemples: str = '[{"en": "%s", "fr": "Exemple."}]'
@@ -157,7 +158,7 @@ class FauxOllama:
             return self.exemples % prompt.split('"')[1]
         return self.reponses.pop(0) if self.reponses else self.defaut
 
-    async def disponible(self) -> bool:
+    async def disponible(self, forcer: bool = False) -> bool:
         return not self.panne and not self.en_pause
 
     def etat_en_cache(self) -> bool | None:
@@ -165,6 +166,10 @@ class FauxOllama:
 
     def oublier_etat(self) -> None:
         pass
+
+    async def charger(self) -> bool:
+        self.charge += 1
+        return not self.panne and not self.en_pause
 
     async def decharger(self) -> None:
         self.decharge += 1

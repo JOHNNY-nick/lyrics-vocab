@@ -428,6 +428,9 @@ class Durees {
   static const annulation = Duration(seconds: 5);
   static const messageSync = Duration(seconds: 3);
   static const antiRebond = Duration(milliseconds: 300);
+
+  /// Avancée de la barre de relance entre deux interrogations du PC.
+  static const barreRelance = Duration(milliseconds: 1500);
 }
 
 /// Ombres (43.4).

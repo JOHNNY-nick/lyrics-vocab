@@ -40,6 +40,13 @@ def _sauvegarde(dossier: str) -> tuple[str | None, bool]:
     return jour.isoformat(), (datetime.now(UTC).date() - jour).days > AGE_MAX_SAUVEGARDE_JOURS
 
 
+def _preparation(request: Request) -> dict:
+    preparation = getattr(request.app.state, "preparation", None)
+    if preparation is None:
+        return {"ia": False, "modele": False, "en_cours": False}
+    return preparation.etat()
+
+
 @routeur.get("/health")
 def sante(request: Request) -> dict:
     """État de la base (obligatoire) et d'Ollama (facultatif), sans appel externe."""
@@ -75,6 +82,8 @@ def sante(request: Request) -> dict:
         "apk": _version_apk(parametres.apk_dir),
         "pause": bool(getattr(getattr(request.app.state, "pause", None), "active", False)),
         "arret": False,  # true seulement quand le veilleur répond (app/veilleur.py)
+        # Étapes du démarrage (IA joignable, modèle chargé) : barre de relance de l'application.
+        "preparation": _preparation(request),
         "derniere_sauvegarde": derniere_sauvegarde,
         "alerte_sauvegarde": alerte_sauvegarde,
     }

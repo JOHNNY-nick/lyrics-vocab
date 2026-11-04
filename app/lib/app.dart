@@ -208,7 +208,10 @@ class _RacineState extends ConsumerState<Racine> {
       statusBarColor: enTeteViolet ? violet : fond,
     );
     Widget enfant;
-    if (!env.mobile && connexion.etat == EtatConnexion.aVerifier) {
+    if (!env.mobile && ref.watch(relanceProvider.select((r) => r.active))) {
+      // Avant « Le serveur ne répond pas » : pendant la bascule, le silence du PC est normal.
+      enfant = const _EcranRelance();
+    } else if (!env.mobile && connexion.etat == EtatConnexion.aVerifier) {
       enfant = const Scaffold(body: SizedBox.shrink());
     } else if (!env.mobile && connexion.etat == EtatConnexion.pcInjoignable) {
       enfant = const _ServeurMuet();
@@ -236,36 +239,17 @@ class _PcCoupe extends ConsumerStatefulWidget {
 }
 
 class _PcCoupeState extends ConsumerState<_PcCoupe> {
-  /// Interrogations du PC pendant la relance : toutes les 3 s, 2 min au plus.
-  static const _intervalle = Duration(seconds: 3);
-  static const _essais = 40;
-
-  bool _relance = false;
-
+  /// La relance est suivie par relanceProvider : la racine affiche alors la barre de relance.
   Future<void> _toutLancer() async {
-    setState(() => _relance = true);
-    final connexion = ref.read(connexionProvider.notifier);
-    try {
-      await ref.read(environnementProvider).api.alimenter(arret: false);
-      for (var i = 0; i < _essais && mounted; i++) {
-        await Future<void>.delayed(_intervalle);
-        // Le serveur ne répond pas pendant la bascule : on réessaie.
-        if (await connexion.verifier() && !ref.read(connexionProvider).arret) {
-          ref.read(versionDonneesProvider.notifier).state++;
-          return;
-        }
-      }
-    } on Exception {
-      if (mounted) afficherMessage(context, S.serveurMuet);
+    if (!await ref.read(relanceProvider.notifier).lancer() && mounted) {
+      afficherMessage(context, S.serveurMuet);
     }
-    if (mounted) setState(() => _relance = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final systeme = ref.watch(systemeProvider).valueOrNull;
     final proprietaire = systeme?['proprietaire'] == true;
-    final relance = _relance || systeme?['demarrage'] == true;
     return Scaffold(
       body: Center(
         child: Padding(
@@ -274,17 +258,56 @@ class _PcCoupeState extends ConsumerState<_PcCoupe> {
             largeurMax: Tailles.carteRevisionPcMax,
             child: EtatVide(
               icone: Icones.nuage,
-              titre: relance ? S.etatRelance : S.etatCoupe,
-              texte: relance ? S.texteRelance : (proprietaire ? S.texteCoupeWeb : S.texteCoupeAmi),
-              action: relance ? null : (proprietaire ? S.toutLancer : S.reessayer),
-              onAction: relance
-                  ? null
-                  : (proprietaire
-                        ? _toutLancer
-                        : () async {
-                            ref.invalidate(systemeProvider);
-                            await ref.read(connexionProvider.notifier).verifier();
-                          }),
+              titre: S.etatCoupe,
+              texte: proprietaire ? S.texteCoupeWeb : S.texteCoupeAmi,
+              action: proprietaire ? S.toutLancer : S.reessayer,
+              onAction: proprietaire
+                  ? _toutLancer
+                  : () async {
+                      ref.invalidate(systemeProvider);
+                      await ref.read(connexionProvider.notifier).verifier();
+                    },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Version web, relance en cours : la barre remplace l'application jusqu'à « Tout est prêt »,
+/// pour qu'aucun mot ne soit ajouté avant que l'IA soit prête.
+class _EcranRelance extends ConsumerWidget {
+  const _EcranRelance();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.couleurs;
+    final relance = ref.watch(relanceProvider);
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Espaces.margeEcran),
+          child: ContenuCentre(
+            largeurMax: Tailles.carteRevisionPcMax,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  relance.terminee ? S.toutEstPret : (relance.echec ? S.relanceTropLongue : S.etatRelance),
+                  textAlign: TextAlign.center,
+                  style: Textes.titreCarte.copyWith(color: c.encre),
+                ),
+                const SizedBox(height: Espaces.e8),
+                Text(
+                  relance.echec ? S.relanceTropLongueTexte : S.attendsLaFin,
+                  textAlign: TextAlign.center,
+                  style: Textes.corps.copyWith(color: c.texteSecondaire),
+                ),
+                const SizedBox(height: Espaces.e24),
+                SuiviRelance(etat: relance, onReessayer: ref.read(relanceProvider.notifier).suivre),
+              ],
             ),
           ),
         ),

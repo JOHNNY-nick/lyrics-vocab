@@ -13,6 +13,7 @@ from app.core.resilience import Disjoncteur, ErreurTemporaire, avec_reessai
 from app.services.quotas import Compteur
 
 T = TypeVar("T")
+STATUT_TROP_DE_REQUETES = 429
 
 
 class RefusService(Exception):
@@ -123,7 +124,10 @@ class ClientExterne:
             KeyError,
             TypeError,
         ) as exc:
-            self.disjoncteur.enregistrer_echec()
+            # 429 : le service répond, il demande seulement de ralentir ; le couper 5 minutes
+            # ferait échouer aussi les mots ajoutés ensuite (constaté au redémarrage du PC).
+            if getattr(exc, "statut", None) != STATUT_TROP_DE_REQUETES:
+                self.disjoncteur.enregistrer_echec()
             raise self._indisponible() from exc
         self.disjoncteur.enregistrer_succes()
         return resultat

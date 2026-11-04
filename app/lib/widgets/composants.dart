@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/extrait.dart';
 import '../models/mot.dart';
 import '../models/revision.dart';
+import '../providers/providers.dart' show EtatRelance;
 import '../services/extraction.dart';
 import '../services/plateforme.dart';
 import '../services/dictee_service.dart';
@@ -1086,8 +1087,11 @@ class ContenuCentre extends StatelessWidget {
 }
 
 class BarreProgression extends StatelessWidget {
-  const BarreProgression({super.key, required this.valeur});
+  const BarreProgression({super.key, required this.valeur, this.surFond = false});
   final double valeur;
+
+  /// Sur le fond de l'écran (piste lavande, remplissage violet) plutôt que sur un en-tête violet.
+  final bool surFond;
 
   @override
   Widget build(BuildContext context) {
@@ -1097,7 +1101,7 @@ class BarreProgression extends StatelessWidget {
       child: Container(
         height: Tailles.barreProgression,
         decoration: BoxDecoration(
-          color: c.surViolet.withValues(alpha: Opacites.pisteProgression),
+          color: surFond ? c.lavande : c.surViolet.withValues(alpha: Opacites.pisteProgression),
           borderRadius: BorderRadius.circular(Rayons.barreProgression),
         ),
         alignment: Alignment.centerLeft,
@@ -1105,12 +1109,64 @@ class BarreProgression extends StatelessWidget {
           widthFactor: valeur.clamp(0, 1),
           child: Container(
             decoration: BoxDecoration(
-              color: c.jaune,
+              color: surFond ? c.violet : c.jaune,
               borderRadius: BorderRadius.circular(Rayons.barreProgression),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Barre de relance du PC : étape en cours et pourcentage ; pleine quand tout est prêt
+/// (providers.dart, RelanceNotifier). Avance en douceur, sauf si les animations sont réduites.
+class SuiviRelance extends StatelessWidget {
+  const SuiviRelance({super.key, required this.etat, this.onReessayer});
+  final EtatRelance etat;
+  final VoidCallback? onReessayer;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.couleurs;
+    final etape = etat.terminee
+        ? (etat.iaManquante ? S.toutEstPretSansIa : S.toutEstPret)
+        : (etat.echec ? S.relanceTropLongue : S.etapesRelance[etat.franchies]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: etat.progression),
+          duration: context.animationsReduites ? Duration.zero : Durees.barreRelance,
+          builder: (context, valeur, _) => BarreProgression(valeur: valeur, surFond: true),
+        ),
+        const SizedBox(height: Espaces.e8),
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  etape,
+                  style: Textes.legende.copyWith(
+                    color: etat.echec ? c.erreurTexte : (etat.terminee ? c.violet : c.texteSecondaire),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Espaces.e8),
+              Text(
+                S.pourcentageRelance(etat.progression),
+                style: Textes.legende.copyWith(color: c.texteSecondaire),
+              ),
+            ],
+          ),
+        ),
+        if (etat.echec && onReessayer != null) ...[
+          const SizedBox(height: Espaces.e12),
+          BoutonPrincipal(libelle: S.reessayer, onPressed: onReessayer),
+        ],
+      ],
     );
   }
 }

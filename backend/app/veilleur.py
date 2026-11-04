@@ -90,6 +90,8 @@ async def sante(request: Request) -> JSONResponse:
             "pause": True,
             "arret": True,
             "demarrage": request.app.state.demarrage,
+            # Rien n'est préparé : le backend n'est pas lancé (barre de relance de l'application).
+            "preparation": {"ia": False, "modele": False, "en_cours": False},
             "derniere_sauvegarde": None,
             "alerte_sauvegarde": False,
         }
