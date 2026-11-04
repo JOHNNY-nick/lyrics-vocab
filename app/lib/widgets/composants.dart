@@ -1130,8 +1130,8 @@ class SuiviRelance extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.couleurs;
     final etape = etat.terminee
-        ? (etat.iaManquante ? S.toutEstPretSansIa : S.toutEstPret)
-        : (etat.echec ? S.relanceTropLongue : S.etapesRelance[etat.franchies]);
+        ? (etat.arret ? S.etatCoupe : (etat.iaManquante ? S.toutEstPretSansIa : S.toutEstPret))
+        : (etat.echec ? S.relanceTropLongue : (etat.arret ? S.etapesArret : S.etapesRelance)[etat.franchies]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,

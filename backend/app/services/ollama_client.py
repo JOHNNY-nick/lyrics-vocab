@@ -14,7 +14,8 @@ CONSERVATION_MODELE = "60m"  # pas de rechargement après une pause
 TEMPERATURE = 0.2
 DELAI_SANTE_S = 2
 CACHE_SANTE_S = 60
-DELAI_CHARGEMENT_S = 180  # modèle d'environ 5 Go lu sur le disque
+# Modèle d'environ 5 Go lu sur le disque : 136 s mesurées après un arrêt (2026-11-04).
+DELAI_CHARGEMENT_S = 300
 
 
 class OllamaClient:

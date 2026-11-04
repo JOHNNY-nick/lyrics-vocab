@@ -181,6 +181,89 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('version web : « Tout couper », barre d\'arrêt, puis « Tout est coupé »', (tester) async {
+    var phase = 'marche';
+    final demandes = <bool>[];
+    final serveur = FauxServeur((r, c) {
+      final veilleur = phase == 'coupe';
+      if (r.path.endsWith('/systeme') && r.method == 'PUT') {
+        demandes.add(c!['arret'] as bool);
+        return (202, {'pause': false, 'arret': true, 'proprietaire': true});
+      }
+      if (r.path.endsWith('/systeme')) {
+        return (200, {'pause': veilleur, 'arret': veilleur, 'proprietaire': true});
+      }
+      if (r.path.endsWith('/health')) {
+        return (200, {...santeOk(), 'pause': veilleur, 'arret': veilleur});
+      }
+      if (veilleur) return (503, {'code': 'application_arretee', 'message': 'arrêté', 'details': {}});
+      if (r.path.endsWith('/reglages')) return (200, const Reglages().toJson());
+      if (r.path.endsWith('/artistes-preferes')) {
+        return (
+          200,
+          [
+            {'nom': 'Drake'},
+          ],
+        );
+      }
+      if (r.path.endsWith('/revisions/dues')) {
+        return (200, {'items': [], 'total_dus': 0, 'jour': '2026-10-22', 'serie': 0});
+      }
+      if (r.path.endsWith('/mots')) return (200, {'items': [], 'total': 0, 'page': 1, 'taille': 50});
+      return (200, santeOk());
+    });
+    final api = apiDeTest(serveur);
+    final env = Environnement(
+      mobile: false,
+      api: api,
+      depot: DepotApi(api),
+      connectivite: ConnectiviteNeutre(),
+      notifications: NotificationsNeutres(),
+    );
+    final prefs = MagasinMemoire();
+    await prefs.ecrire(Meta.onboardingFait, {'v': true});
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [environnementProvider.overrideWithValue(env), prefsProvider.overrideWithValue(prefs)],
+        child: const Application(),
+      ),
+    );
+    Future<void> attendre(int secondes) async {
+      for (var i = 0; i < secondes * 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await attendre(2);
+    await tester.tap(find.text(S.navReglages).last);
+    await attendre(2);
+    await tester.tap(find.text(S.toutCouper));
+    await attendre(1);
+    await tester.tap(find.text(S.toutCouper).last); // confirmation
+    await attendre(1);
+    expect(demandes, [true]);
+    expect(find.text(S.etatArret), findsOneWidget);
+    expect(find.text(S.etapesArret[1]), findsOneWidget);
+    // Bascule : le PC ne répond pas, la barre reste.
+    serveur.coupe = true;
+    await attendre(4);
+    expect(find.text(S.serveurMuet), findsNothing);
+    expect(find.text(S.etatArret), findsOneWidget);
+    serveur.coupe = false;
+    phase = 'coupe';
+    await attendre(2);
+    expect(find.text(S.etatCoupe), findsWidgets);
+    expect(find.text('100 %'), findsOneWidget);
+    await attendre(3);
+    // Écran « Tout est coupé » avec le bouton de relance.
+    expect(find.text(S.toutLancer), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('version web ouverte pendant un démarrage du PC : barre, puis l\'application', (tester) async {
     var pret = false;
     final serveur = FauxServeur((r, c) {

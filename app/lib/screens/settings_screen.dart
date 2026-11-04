@@ -913,12 +913,6 @@ class _SectionPause extends ConsumerStatefulWidget {
 }
 
 class _SectionPauseState extends ConsumerState<_SectionPause> {
-  /// Interrogations du PC après « Tout couper » : toutes les 3 s, 2 min au plus.
-  static const _intervalle = Duration(seconds: 3);
-  static const _essais = 40;
-
-  bool _envoi = false;
-
   Future<void> _toutCouper() async {
     final ok = await confirmer(
       context,
@@ -926,45 +920,16 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
       action: S.toutCouper,
       texte: S.confirmerCouper,
     );
-    if (ok && mounted) await _couper();
-  }
-
-  /// Tout lancer : suivi par relanceProvider (barre de relance), même si l'écran change.
-  Future<void> _toutLancer() async {
-    if (!await ref.read(relanceProvider.notifier).lancer() && mounted) {
+    if (ok && mounted && !await ref.read(relanceProvider.notifier).couper() && mounted) {
       afficherMessage(context, S.serveurMuet);
     }
   }
 
-  Future<void> _couper() async {
-    setState(() => _envoi = true);
-    try {
-      await ref.read(environnementProvider).api.alimenter(arret: true);
-      final atteint = await _attendreArret();
-      if (!mounted) return;
-      ref.invalidate(systemeProvider);
-      await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
-      if (atteint && mounted) afficherMessage(context, S.toutCoupe);
-    } on Exception {
-      if (mounted) afficherMessage(context, S.serveurMuet);
-    } finally {
-      if (mounted) setState(() => _envoi = false);
+  /// Tout lancer et tout couper : suivis par relanceProvider (barre), même si l'écran change.
+  Future<void> _toutLancer() async {
+    if (!await ref.read(relanceProvider.notifier).lancer() && mounted) {
+      afficherMessage(context, S.serveurMuet);
     }
-  }
-
-  /// Attend que seul le veilleur réponde (le serveur ne répond pas pendant la bascule).
-  Future<bool> _attendreArret() async {
-    final api = ref.read(environnementProvider).api;
-    for (var i = 0; i < _essais; i++) {
-      await Future<void>.delayed(_intervalle);
-      if (!mounted) return false;
-      try {
-        if ((await api.etatSysteme())['arret'] == true) return true;
-      } on Exception {
-        // Bascule en cours.
-      }
-    }
-    return false;
   }
 
   @override
@@ -983,7 +948,9 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
           children: [
             Text(
               relance.active
-                  ? (relance.terminee ? S.toutEstPret : S.etatRelance)
+                  ? (relance.arret
+                        ? (relance.terminee ? S.etatCoupe : S.etatArret)
+                        : (relance.terminee ? S.toutEstPret : S.etatRelance))
                   : (coupe ? S.etatCoupe : S.etatEnMarche),
               style: Textes.reglage.copyWith(color: coupe ? c.violet : c.encre),
             ),
@@ -998,7 +965,7 @@ class _SectionPauseState extends ConsumerState<_SectionPause> {
               const SizedBox(height: Espaces.e12),
               BoutonPrincipal(
                 libelle: coupe ? S.toutLancer : S.toutCouper,
-                onPressed: _envoi ? null : (coupe ? _toutLancer : _toutCouper),
+                onPressed: coupe ? _toutLancer : _toutCouper,
               ),
             ],
           ],

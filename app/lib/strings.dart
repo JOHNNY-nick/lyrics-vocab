@@ -238,8 +238,12 @@ class S {
     'Redémarrage du serveur…',
     'Ouverture de la base de données…',
     "Démarrage de l'IA…",
-    "Chargement du modèle d'IA…",
+    "Chargement du modèle d'IA (jusqu'à 2 minutes)…",
   ];
+  // Barre de « Tout couper » (providers.dart, nombreEtapesArret).
+  static const etapesArret = ['Envoi de la demande au PC…', "Arrêt de l'IA, de la base et du serveur…"];
+  static const etatArret = 'Arrêt en cours sur le PC…';
+  static const texteArret = "Un petit veilleur restera en marche pour tout relancer d'ici.";
   static const toutEstPret = 'Tout est prêt';
   static const toutEstPretSansIa =
       "Tout est prêt, sauf l'IA : les fiches se rempliront dès qu'elle répondra.";
@@ -260,7 +264,6 @@ class S {
   static const confirmerCouper =
       "Personne ne pourra ajouter de mots ni faire d'exercices jusqu'à la relance, tes amis non "
       'plus.';
-  static const toutCoupe = 'Tout est coupé sur le PC.';
   static const enPause = 'PC arrêté';
   static const ajoutEnPause =
       "Le PC est arrêté : tu peux consulter tes mots, mais l'ajout reprendra à la relance "

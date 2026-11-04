@@ -275,8 +275,8 @@ class _PcCoupeState extends ConsumerState<_PcCoupe> {
   }
 }
 
-/// Version web, relance en cours : la barre remplace l'application jusqu'à « Tout est prêt »,
-/// pour qu'aucun mot ne soit ajouté avant que l'IA soit prête.
+/// Version web, relance ou arrêt en cours : la barre remplace l'application jusqu'à « Tout est
+/// prêt » (aucun mot ajouté avant que l'IA soit prête) ou « Tout est coupé ».
 class _EcranRelance extends ConsumerWidget {
   const _EcranRelance();
 
@@ -295,13 +295,15 @@ class _EcranRelance extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  relance.terminee ? S.toutEstPret : (relance.echec ? S.relanceTropLongue : S.etatRelance),
+                  relance.terminee
+                      ? (relance.arret ? S.etatCoupe : S.toutEstPret)
+                      : (relance.echec ? S.relanceTropLongue : (relance.arret ? S.etatArret : S.etatRelance)),
                   textAlign: TextAlign.center,
                   style: Textes.titreCarte.copyWith(color: c.encre),
                 ),
                 const SizedBox(height: Espaces.e8),
                 Text(
-                  relance.echec ? S.relanceTropLongueTexte : S.attendsLaFin,
+                  relance.echec ? S.relanceTropLongueTexte : (relance.arret ? S.texteArret : S.attendsLaFin),
                   textAlign: TextAlign.center,
                   style: Textes.corps.copyWith(color: c.texteSecondaire),
                 ),

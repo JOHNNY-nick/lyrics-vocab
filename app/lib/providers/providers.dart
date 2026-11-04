@@ -188,13 +188,19 @@ final connexionProvider = StateNotifierProvider<ConnexionNotifier, EtatConnexion
 /// mot fonctionne alors (backend/app/services/preparation.py).
 const nombreEtapesRelance = 5;
 
+/// Étapes de « Tout couper » : demande reçue, tout arrêté (seul le veilleur répond).
+const nombreEtapesArret = 2;
+
 /// Durée habituelle de chaque étape (s), pour que la barre avance aussi pendant une étape.
-const _dureesEtapes = [2.0, 8.0, 2.0, 4.0, 15.0];
+/// Modèle : 136 s mesurées le 2026-11-04 après un arrêt (lecture d'environ 5 Go sur le disque).
+const _dureesEtapes = [2.0, 8.0, 2.0, 4.0, 120.0];
+const _dureesEtapesArret = [2.0, 15.0];
 
 @immutable
 class EtatRelance {
   const EtatRelance({
     this.active = false,
+    this.arret = false,
     this.franchies = 0,
     this.progression = 0,
     this.iaManquante = false,
@@ -204,7 +210,10 @@ class EtatRelance {
   /// Barre affichée (version web : à la place de l'application).
   final bool active;
 
-  /// Étapes franchies, de 0 à [nombreEtapesRelance].
+  /// « Tout couper » plutôt que « Tout lancer ».
+  final bool arret;
+
+  /// Étapes franchies, de 0 à [nombreEtapes].
   final int franchies;
 
   /// Remplissage de la barre (0 à 1), qui avance aussi entre deux étapes.
@@ -216,7 +225,9 @@ class EtatRelance {
   /// Le PC n'a pas fini dans le délai : un bouton permet de reprendre le suivi.
   final bool echec;
 
-  bool get terminee => franchies >= nombreEtapesRelance;
+  int get nombreEtapes => arret ? nombreEtapesArret : nombreEtapesRelance;
+
+  bool get terminee => franchies >= nombreEtapes;
 }
 
 /// Suit une relance jusqu'au bout, quel que soit l'écran affiché : pendant la bascule, le PC
@@ -225,10 +236,10 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
   RelanceNotifier(this.ref) : super(const EtatRelance());
   final Ref ref;
 
-  /// Interrogations du PC : chaque seconde et demie, 4 minutes au plus (chargement du modèle
-  /// lent compris).
+  /// Interrogations du PC : chaque seconde et demie, 6 minutes au plus (le serveur attend
+  /// Ollama 2 min puis le modèle 5 min au plus ; 136 s pour le modèle le 2026-11-04).
   static const intervalle = Duration(milliseconds: 1500);
-  static const essaisMax = 160;
+  static const essaisMax = 240;
 
   /// Délai avant de rendre la main une fois tout prêt (le message « Tout est prêt » se lit).
   static const delaiFin = Duration(seconds: 2);
@@ -237,11 +248,16 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
 
   /// « Tout lancer » : envoie la demande au veilleur puis suit la relance. Faux si le PC n'a
   /// pas reçu la demande.
-  Future<bool> lancer() async {
+  Future<bool> lancer() => _demander(arret: false);
+
+  /// « Tout couper » : même suivi, jusqu'à ce que seul le veilleur réponde.
+  Future<bool> couper() => _demander(arret: true);
+
+  Future<bool> _demander({required bool arret}) async {
     if (_enCours) return true;
-    _demarrer();
+    _demarrer(arret: arret);
     try {
-      await ref.read(environnementProvider).api.alimenter(arret: false);
+      await ref.read(environnementProvider).api.alimenter(arret: arret);
     } on Exception {
       _enCours = false;
       if (mounted) state = const EtatRelance();
@@ -255,14 +271,18 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
   /// démarrage) : suit sans rien demander.
   void suivre() {
     if (_enCours) return;
-    _demarrer();
+    _demarrer(arret: state.echec && state.arret);
     unawaited(_suivre());
   }
 
-  void _demarrer() {
+  void _demarrer({required bool arret}) {
     _enCours = true;
-    state = const EtatRelance(active: true, franchies: 1, progression: 1 / nombreEtapesRelance);
+    final total = arret ? nombreEtapesArret : nombreEtapesRelance;
+    state = EtatRelance(active: true, arret: arret, franchies: 1, progression: 1 / total);
   }
+
+  /// Étapes de « Tout couper » franchies : tout est arrêté quand seul le veilleur répond.
+  static int franchiesArretDepuis(Sante? sante) => sante != null && sante.arret ? nombreEtapesArret : 1;
 
   /// Étapes franchies d'après la santé du PC ; null : le PC ne répond pas (bascule).
   static int franchiesDepuis(Sante? sante) {
@@ -275,6 +295,9 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
 
   Future<void> _suivre() async {
     final api = ref.read(environnementProvider).api;
+    final arret = state.arret;
+    final total = state.nombreEtapes;
+    final durees = arret ? _dureesEtapesArret : _dureesEtapes;
     var franchies = state.franchies;
     var essaisEtape = 0;
     Sante? sante;
@@ -282,7 +305,7 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
       await Future<void>.delayed(intervalle);
       if (!mounted) return;
       sante = await api.sante();
-      final atteintes = franchiesDepuis(sante);
+      final atteintes = arret ? franchiesArretDepuis(sante) : franchiesDepuis(sante);
       // La barre ne recule jamais, même si une réponse arrive dans le désordre.
       if (atteintes > franchies) {
         franchies = atteintes;
@@ -290,26 +313,34 @@ class RelanceNotifier extends StateNotifier<EtatRelance> {
       } else {
         essaisEtape++;
       }
-      if (franchies >= nombreEtapesRelance) break;
-      final duree = _dureesEtapes[franchies];
+      if (franchies >= total) break;
+      final duree = durees[franchies];
       final avance = 0.9 * (1 - math.exp(-essaisEtape * intervalle.inMilliseconds / 1000 / duree));
       state = EtatRelance(
         active: true,
+        arret: arret,
         franchies: franchies,
-        progression: (franchies + avance) / nombreEtapesRelance,
+        progression: (franchies + avance) / total,
       );
     }
     if (!mounted) return;
-    if (franchies < nombreEtapesRelance) {
+    if (franchies < total) {
       _enCours = false;
-      state = EtatRelance(active: true, franchies: franchies, progression: state.progression, echec: true);
+      state = EtatRelance(
+        active: true,
+        arret: arret,
+        franchies: franchies,
+        progression: state.progression,
+        echec: true,
+      );
       return;
     }
     state = EtatRelance(
       active: true,
-      franchies: nombreEtapesRelance,
+      arret: arret,
+      franchies: total,
       progression: 1,
-      iaManquante: sante != null && !sante.pause && !sante.modeleCharge,
+      iaManquante: !arret && sante != null && !sante.pause && !sante.modeleCharge,
     );
     ref.invalidate(systemeProvider);
     await ref.read(connexionProvider.notifier).synchroniser(manuel: true);
