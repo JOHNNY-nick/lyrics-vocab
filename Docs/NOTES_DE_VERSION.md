@@ -1,5 +1,12 @@
 # Notes de version
 
+## 1.0.0+10 (mise à jour du 2026-11-04)
+
+- **Barre de relance** après « Tout lancer » : elle avance étape par étape (serveur, base, IA, modèle d'IA) et n'affiche « Tout est prêt » que lorsque l'ajout d'un mot fonctionne vraiment. Elle apparaît aussi si l'application est ouverte pendant que le PC démarre.
+- Version web : plus d'écran « Le serveur ne répond pas » pendant la relance (il fallait tout relancer).
+- Mots ajoutés juste après une relance : ils ne sont plus bloqués 5 minutes par les fiches reprises en même temps (recherches de paroles limitées, nouveaux mots servis en premier).
+- APK : `lyrics-vocab.apk` (arm64, 18,6 Mo), SHA-256 `ce324b83146577c08f98ed800175af9e94b5084aad98cdd7974689c30a930097`.
+
 ## 1.0.0 (mise à jour du 2026-10-30)
 
 - Réglages → PC : **Tout couper / Tout lancer** remplace « Mettre en pause / Relancer l'IA ». Tout couper arrête l'IA, la base et le serveur ; un petit veilleur reste pour pouvoir tout relancer depuis le téléphone, même à distance. Le raccourci du bureau fait de même.
