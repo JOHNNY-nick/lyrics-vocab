@@ -227,6 +227,16 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Journal d'accès | Refus et blocages dans `LOG_DIR/acces-AAAA-MM-JJ.jsonl`, avec l'IP, jamais le code ; un fichier par jour UTC, effacé quand il a 30 jours (`JOURNAL_ACCES_JOURS`), au démarrage puis chaque minute. Le journal principal ne reçoit que `blocage_codes_acces` (sans IP). | Décision de l'utilisateur : IP utiles pour comprendre une attaque, conservées 30 jours au plus. Le journal principal tourne par taille et peut garder des lignes plusieurs mois. |
 | Page de lancement iPhone | Inchangée : un 429 y est traité comme un PC sans vérification, l'application s'ouvre puis affiche le message du serveur. | La branche `adresse` n'est pas modifiée. |
 
+## Exercices qui échouaient en boucle (2026-12-01)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Constat | Journaux du 12/10 au 01/12 : environ 7 840 des 8 809 appels à l'IA (≈ 89 %) étaient des exercices rejetés, jusqu'à 1 100 par jour : la tâche de fond reprenait toutes les 10 min les mêmes mots, toujours en tête de liste, au risque d'empêcher la préparation des autres. | Aucun plafond par mot. |
+| Causes systématiques | Reproduites avec le modèle du service : (1) mot employé tel quel en français (« cool », « fan ») : la phrase française le contient forcément et la règle « pas de mot anglais dans la phrase française » rejetait tout ; (2) expression à compléter (« break someone's heart ») : le modèle écrit « broke my heart », que la recherche du terme littéral ne reconnaissait pas. Le reste (mots grossiers au niveau difficile, « gonna », « ain't ») est aléatoire ou passe en secours. | Les règles de validation ne prévoyaient pas ces cas. |
+| Correctif | (1) Si la traduction contient le mot anglais, il est accepté dans la phrase française. (2) « someone's », « somebody's », « one's » valent un possessif, « someone », « somebody », « sb » un pronom, « something », « sth » it/this/that (deux au plus) ; profite aussi à l'évaluation des réponses (`garde_fou`). | Ces paires sont justes. |
+| Plafond | Un mot dont l'exercice reste inutilisable à 3 passages est mis de côté 7 jours (`exercice_mis_de_cote`, avec l'identifiant du mot, jamais le mot) ; traduction ou niveau changés : nouvel essai aussitôt. Une IA indisponible ne compte pas. Suivi en mémoire : un redémarrage remet les compteurs à zéro (au plus 3 passages de plus). La phrase reste générée à la demande pendant les révisions. | Au plus 6 appels par mot et par semaine au lieu d'environ 140 par jour. |
+| Diagnostic | Chaque rejet est journalisé avec sa cause (`json_invalide`, `terme_absent_phrase_en`, `terme_anglais_dans_phrase_fr`, `sens_absent_phrase_fr`), sans texte. | Les mots en cause n'ont pas pu être listés : accès à la base refusé pendant l'analyse. |
+
 ## Niveau des phrases d'exercice (2026-10-20)
 
 | Sujet | Décision | Raison |

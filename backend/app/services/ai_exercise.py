@@ -104,13 +104,69 @@ def sens_present(phrase: str, mot_fr: str) -> bool:
     return all(m[: max(4, len(m) - 3)] in phrase_comparable for m in porteurs)
 
 
+# Expressions de dictionnaire à compléter (« break someone's heart ») : la phrase emploie un
+# possessif ou un pronom réel (« broke my heart »). Sans cela, aucune phrase ne pouvait
+# contenir le terme et l'exercice échouait toujours (voir DECISIONS.md).
+POSSESSIFS = ("my", "your", "his", "her", "its", "our", "their")
+PRONOMS = ("me", "you", "him", "her", "it", "us", "them")
+SUBSTITUTS = {
+    "someone's": POSSESSIFS,
+    "somebody's": POSSESSIFS,
+    "one's": POSSESSIFS,
+    "someone": PRONOMS,
+    "somebody": PRONOMS,
+    "something": ("it", "this", "that"),
+    "sb": PRONOMS,
+    "sth": ("it", "this", "that"),
+}
+SUBSTITUTIONS_MAX = 2  # au-delà, le terme est cherché tel quel
+
+
+def formes_terme(terme_normalise: str) -> list[str]:
+    """Le terme, puis ses formes où chaque mot à compléter est remplacé (au plus deux)."""
+    formes = [terme_normalise]
+    mots = terme_normalise.split(" ")
+    positions = [i for i, mot in enumerate(mots) if mot in SUBSTITUTS]
+    if not positions or len(positions) > SUBSTITUTIONS_MAX:
+        return formes
+    combinaisons: list[list[str]] = [mots]
+    for i in positions:
+        combinaisons = [
+            [*c[:i], remplacant, *c[i + 1 :]]
+            for c in combinaisons
+            for remplacant in SUBSTITUTS[mots[i]]
+        ]
+    formes.extend(" ".join(c) for c in combinaisons)
+    return list(dict.fromkeys(formes))
+
+
 def emploie_terme(phrase: str, terme: str) -> bool:
-    """La phrase contient le mot ou une de ses formes (lowkey, gave up…)."""
-    terme_normalise = normaliser(terme)
-    return bool(
-        trouver_occurrences([phrase], terme_normalise, variantes=False)
-        or trouver_occurrences([phrase], terme_normalise, variantes=True)
+    """La phrase contient le mot ou une de ses formes (lowkey, gave up, broke my heart…)."""
+    return any(
+        trouver_occurrences([phrase], forme, variantes=False)
+        or trouver_occurrences([phrase], forme, variantes=True)
+        for forme in formes_terme(normaliser(terme))
     )
+
+
+def cause_rejet(
+    paire: tuple[str, str] | None, terme: str, mot_fr: str, mot_emprunte: bool
+) -> str | None:
+    """Pourquoi une paire n'est pas parfaite (journal, sans aucun texte) ; None si parfaite."""
+    if paire is None:
+        return "json_invalide"
+    fr, en = paire
+    if not emploie_terme(en, terme):
+        return "terme_absent_phrase_en"
+    if not mot_emprunte and emploie_terme(fr, terme):
+        return "terme_anglais_dans_phrase_fr"
+    if not sens_present(fr, mot_fr):
+        return "sens_absent_phrase_fr"
+    return None
+
+
+class ExerciceInvalide(IaIndisponible):
+    """Le modèle a répondu, mais aucune paire n'est utilisable (même réponse côté API)."""
 
 
 def analyser_paire(brut: str) -> tuple[str, str] | None:
@@ -160,25 +216,28 @@ async def generer_exercice(
         a_eviter=a_eviter,
         niveau=prompts["niveaux"][niveau if niveau in NIVEAUX else "moyen"],
     )
+    # Mot employé tel quel en français (« cool », « fan ») : la phrase française le contient
+    # forcément ; sans cette exception, toute paire était rejetée.
+    mot_emprunte = emploie_terme(traduction, terme)
     secours: tuple[str, str] | None = None
     for tentative in range(1, ESSAIS_EXERCICE + 1):
         paire = analyser_paire(await ollama.generer(prompt, JETONS_EXERCICE))
-        if paire is not None:
-            fr, en = paire
-            if emploie_terme(en, terme) and not emploie_terme(fr, terme):
-                if sens_present(fr, mot_fr):
-                    return fr, en
-                secours = secours or paire
+        cause = cause_rejet(paire, terme, mot_fr, mot_emprunte)
+        if cause is None:
+            return paire
+        if cause == "sens_absent_phrase_fr":
+            secours = secours or paire
         journaliser(
             "ia_sortie_invalide",
             "avertissement",
             tache="exercice",
             tentative=tentative,
+            cause=cause,
             version_prompt=prompts["version"],
         )
     if secours is not None:
         return secours
-    raise IaIndisponible()
+    raise ExerciceInvalide()
 
 
 async def traduire_reference(
