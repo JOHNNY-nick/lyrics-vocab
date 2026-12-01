@@ -70,7 +70,7 @@ def test_tunnel_code_d_invitation_obligatoire(parametres, services, base_vide, t
     fichier = tmp_path / "codes.json"
     fichier.write_text(
         json.dumps(
-            {empreinte("LV-AAAA-BBBB"): "invite:mangala", empreinte("LV-MOI1-MOI2"): PROPRIETAIRE}
+            {empreinte("LV-AAAA-BBBB"): "invite:ami", empreinte("LV-MOI1-MOI2"): PROPRIETAIRE}
         ),
         encoding="utf-8",
     )
@@ -90,15 +90,15 @@ def test_tunnel_code_d_invitation_obligatoire(parametres, services, base_vide, t
             assert usurpe.status_code == 401
             faux = client.get("/api/mots", headers={**tunnel, "X-Code-Acces": "LV-ZZZZ-ZZZZ"})
             assert faux.status_code == 401
-            mangala = {**tunnel, "X-Code-Acces": "lv-aaaa-bbbb"}  # casse indifférente
-            _ajouter_avec(client, "vibe", mangala)
-            assert _termes_avec(client, mangala) == ["vibe"]
+            ami = {**tunnel, "X-Code-Acces": "lv-aaaa-bbbb"}  # casse indifférente
+            _ajouter_avec(client, "vibe", ami)
+            assert _termes_avec(client, ami) == ["vibe"]
             assert _termes(client, None) == []  # la bibliothèque du propriétaire n'a pas bougé
             moi = {**tunnel, "X-Code-Acces": "LV-MOI1-MOI2"}
             _ajouter_avec(client, "lowkey", moi)
             assert _termes(client, None) == ["lowkey"]
             bases = [loc.base for loc in app.state.locataires.tous()]
-            assert len(bases) == 2  # propriétaire + Mangala ; aucune base « anonyme »
+            assert len(bases) == 2  # propriétaire + Ami ; aucune base « anonyme »
         finally:
             app.state.locataires.fermer_bases_de_test()
 

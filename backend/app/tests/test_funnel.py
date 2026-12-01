@@ -36,7 +36,7 @@ def test_funnel_code_obligatoire_sauf_appareil_du_tailnet(
     parametres, services, base_vide, tmp_path
 ):
     fichier = tmp_path / "codes.json"
-    fichier.write_text(json.dumps({empreinte("LV-AAAA-BBBB"): "invite:mangala"}), encoding="utf-8")
+    fichier.write_text(json.dumps({empreinte("LV-AAAA-BBBB"): "invite:ami"}), encoding="utf-8")
     parametres.proprietaire_login = PROPRIETAIRE
     parametres.codes_acces_fichier = str(fichier)
     parametres.port_public = 8001

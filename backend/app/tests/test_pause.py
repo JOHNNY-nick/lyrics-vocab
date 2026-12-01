@@ -60,9 +60,7 @@ def test_pause_gardee_apres_redemarrage(tmp_path):
 def test_seul_le_proprietaire_bascule(parametres, services, base_vide, tmp_path):
     fichier = tmp_path / "codes.json"
     fichier.write_text(
-        json.dumps(
-            {empreinte("LV-AAAA-BBBB"): "invite:mangala", empreinte("LV-MOI1-MOI2"): "moi@x"}
-        ),
+        json.dumps({empreinte("LV-AAAA-BBBB"): "invite:ami", empreinte("LV-MOI1-MOI2"): "moi@x"}),
         encoding="utf-8",
     )
     parametres.proprietaire_login = "moi@x"

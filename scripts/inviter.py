@@ -1,9 +1,9 @@
 """Codes d'invitation pour les amis qui passent par le tunnel Cloudflare.
 
 Usage (depuis backend/, environnement virtuel actif) :
-  python ../scripts/inviter.py Mangala         -> crée un code pour Mangala (sa propre bibliothèque)
+  python ../scripts/inviter.py Ami             -> crée un code pour Ami (sa propre bibliothèque)
   python ../scripts/inviter.py --moi           -> code donnant accès à ta bibliothèque
-  python ../scripts/inviter.py --retirer Mangala
+  python ../scripts/inviter.py --retirer Ami
   python ../scripts/inviter.py --liste
 """
 

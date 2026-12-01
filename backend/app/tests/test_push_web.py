@@ -111,7 +111,7 @@ def test_abonnement_expire_ou_erreur(tmp_path):
 @pytest.fixture
 def app_push(parametres, services, base_vide, tmp_path):
     fichier = tmp_path / "codes.json"
-    fichier.write_text(json.dumps({empreinte("LV-AAAA-BBBB"): "invite:mangala"}), encoding="utf-8")
+    fichier.write_text(json.dumps({empreinte("LV-AAAA-BBBB"): "invite:ami"}), encoding="utf-8")
     parametres.codes_acces_fichier = str(fichier)
     parametres.vapid_fichier = str(tmp_path / "vapid.pem")
     app = creer_app(parametres, services, demarrer_taches=False)
