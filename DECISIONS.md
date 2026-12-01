@@ -275,6 +275,14 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Accueil | La PWA saute le choix des artistes si le serveur en a déjà pour ce compte. | Sinon l'ami le referait à chaque nouvelle adresse du tunnel. |
 | Limites | Pas de mode hors ligne (PWA) ; notifications par Web Push depuis le 2026-10-14 (voir plus haut) ; dictée selon Safari. | Voir `Docs/GUIDE_IPHONE.md`. |
 
+## Refonte en application autonome (2026-12-01)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Principe | Décision du porteur : préparer une nouvelle forme, application autonome (Android d'abord, puis Windows) téléchargeable depuis le site de Legacy Corporation, sans PC, sans code d'invitation, sans tunnel ; base sans IA, IA en option. | Ne plus dépendre du PC du porteur. |
+| Conception | `Docs/refonte-autonome.md` : architecture hors ligne, IA en option, paroles, dictionnaire, confidentialité, modèle économique, distribution, transition, étapes, risques, et les décisions D1 à D15 en attente. | Étude de faisabilité du 1er décembre (tailles, moteurs, essai de 5 modèles). |
+| État | En attente des décisions du porteur et d'un avis juridique ; aucun développement. L'application actuelle continue pour les amis. | — |
+
 ## Points connus à reprendre
 
 - **Test chronométré instable** (noté le 2026-12-01) : `backend/app/tests/test_base.py::test_volumetrie_revisions_du_jour` exige que chaque mesure reste sous 0,05 s. Dans la suite complète, la première mesure (à froid) a atteint 0,10 s une fois ; le test passe relancé seul. Pistes : mesure d'échauffement écartée, ou médiane au lieu du maximum. Non modifié pour l'instant.
