@@ -151,20 +151,24 @@ renouvelle les exercices et affine l'évaluation. L'application fonctionne enti�
 - Sur certains téléphones haut de gamme, Gemini Nano (ML Kit, API Prompt) est déjà installé.
   C'est un bonus possible plus tard, car il n'existe ni sur l'entrée de gamme ni sur Windows.
 
-### 4.3 Modèle conseillé
+### 4.3 Modèles retenus (décision du porteur, 1er décembre 2026)
+
+Mobile : **IA légère**. Desktop : **modèle moyen**.
 
 | Cible | Modèle | Pourquoi | À surveiller |
 | --- | --- | --- | --- |
-| Téléphone (6 Go de RAM et plus) | **gemma3:1b** (Q4, 0,81 Go) | Fonctionne avec les requêtes actuelles sans les modifier ; explications correctes (3,4/5) ; exercices bons ; le plus petit et le plus rapide | Licence « conditions Gemma » (pas Apache) : redistribution avec le texte des conditions et la politique d'usages interdits |
-| Téléphone, à évaluer | Gemma 4 E2B (format LiteRT-LM, Apache 2.0) ; Qwen3.5 0.8B (Apache 2.0, `think: false`) | Licence plus simple | Taille LiteRT de Gemma 4 E2B inconnue (4,6 Go en GGUF Ollama, trop lourd) ; non testés |
-| PC Windows | llama3.2:3b (2,0 Go), ou le 8B en option « IA complète » sur les PC de 16 Go | Le 3B est rapide sur une carte graphique ; le 8B est le meilleur | Licence Llama : mention « Built with Llama » |
+| Téléphone (6 Go de RAM et plus) — **retenu** | **gemma3:1b** (Q4, 0,81 Go) | Fonctionne avec les requêtes actuelles sans les modifier ; explications correctes (3,4/5) ; exercices bons ; le plus petit et le plus rapide | Licence « conditions Gemma » (pas Apache) : redistribution avec le texte des conditions et la politique d'usages interdits |
+| Téléphone, remplaçant éventuel | Gemma 4 E2B (format LiteRT-LM, Apache 2.0) ; Qwen3.5 0.8B (Apache 2.0, `think: false`) | Licence plus simple | Taille LiteRT de Gemma 4 E2B inconnue (4,6 Go en GGUF Ollama, trop lourd) ; non testés |
+| PC Windows — **retenu** | **llama3.1:8b** (Q4_K_M, 4,9 Go) | Le meilleur de l'essai (traduction 3,6/5, explication 4,0/5) ; c'est le modèle du service actuel, dont les requêtes sont déjà réglées | Licence Llama : mention « Built with Llama ». Demande 16 Go de RAM (5,6 Go mesurés en fonctionnement) ; sur ce PC, environ 11 jetons/s, soit une explication en 10 à 14 s ; sans carte graphique, nettement plus lent (non mesuré) |
+| PC de moins de 16 Go (à décider, D16) | llama3.2:3b (2,0 Go), ou pas d'IA | Le 8B n'y tient pas confortablement | Traductions du 3B mauvaises : jamais utilisé pour traduire |
 
 ### 4.4 Budget
 
 | Élément | Budget |
 | --- | --- |
 | Application de base (APK arm64) | 30 à 50 Mo, dictionnaire et contenus préparés compris (APK actuel : 19,5 Mo) |
-| Paquet de modèle téléphone | ≤ 1 Go |
+| Paquet de modèle téléphone | ≤ 1 Go (gemma3:1b : 0,81 Go) |
+| Paquet de modèle PC | 4,9 Go (llama3.1:8b), téléchargement Wi-Fi ou filaire avec reprise et SHA-256 |
 | Mémoire vive avec l'IA | ≤ 1,2 Go en plus de l'application (environ 200 Mo) |
 | Seuil d'activation de l'IA | RAM totale ≥ 6 Go (mesurée sur l'appareil) ; en dessous, l'option est masquée et expliquée |
 | Temps de réponse visé (milieu de gamme) | explication ≤ 8 s, exercice ≤ 5 s, avec affichage progressif |
@@ -414,8 +418,9 @@ de Llama 3.1 dans un produit commercial.
 | D2 | Source du dictionnaire | Wiktionnaire français, Wiktionary anglais, les deux | **Wiktionnaire français, complété par les traductions du Wiktionary anglais**, après comparaison à l'étape 1 ; CC BY-SA accepté |
 | D3 | Nombre de mots préparés à l'avance | 10 000, 20 000, plus | **10 000 pour la V0** (environ 4,5 jours de calcul en 8B), extension à 20 000 ensuite |
 | D4 | Modèle pour la préparation en lot | Tout en 8B ; 8B pour les explications et 3B pour les exercices | **8B pour les explications, 3B pour les exercices** (qualité équivalente, deux fois plus rapide) |
-| D5 | Modèle d'IA embarqué (téléphone) | gemma3:1b ; évaluer d'abord Gemma 4 E2B LiteRT et Qwen3.5 0.8B | **gemma3:1b pour l'étape 5**, avec une évaluation des modèles Apache 2.0 en parallèle |
-| D6 | Seuil matériel de l'IA | 4, 6 ou 8 Go de RAM | **6 Go** |
+| D5 | Modèles d'IA embarqués | — | **Décidé le 1er décembre 2026** : mobile **gemma3:1b** (IA légère), desktop **llama3.1:8b** (modèle moyen) |
+| D6 | Seuil matériel de l'IA | Téléphone : 4, 6 ou 8 Go ; PC : 16 Go | **6 Go sur téléphone, 16 Go sur PC** |
+| D16 | PC de moins de 16 Go | Pas d'IA ; llama3.2:3b ; 8B quand même (lent, risque de saturation) | **Pas d'IA par défaut, 3B proposé en option** |
 | D7 | Licence du code Community | MIT (comme Clean Slate), Apache 2.0, propriétaire | **MIT**, publiée à la version 1.0 |
 | D8 | Modèle économique | A, B, C (section 9) | **B (open core)** si Legacy Corporation vend Clean Slate de la même façon ; sinon **A** au lancement, B plus tard |
 | D9 | Organisation du code | Branche, worktree, nouveau dépôt | **Nouveau dépôt privé** |

@@ -281,7 +281,8 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | --- | --- | --- |
 | Principe | Décision du porteur : préparer une nouvelle forme, application autonome (Android d'abord, puis Windows) téléchargeable depuis le site de Legacy Corporation, sans PC, sans code d'invitation, sans tunnel ; base sans IA, IA en option. | Ne plus dépendre du PC du porteur. |
 | Conception | `Docs/refonte-autonome.md` : architecture hors ligne, IA en option, paroles, dictionnaire, confidentialité, modèle économique, distribution, transition, étapes, risques, et les décisions D1 à D15 en attente. | Étude de faisabilité du 1er décembre (tailles, moteurs, essai de 5 modèles). |
-| État | En attente des décisions du porteur et d'un avis juridique ; aucun développement. L'application actuelle continue pour les amis. | — |
+| Modèles d'IA | Décision du porteur (1er décembre) : mobile **gemma3:1b** (IA légère, 0,81 Go), desktop **llama3.1:8b** (modèle moyen, 4,9 Go, 16 Go de RAM). | Essai du 1er décembre : seul le 8B traduit correctement ; gemma3:1b, le plus léger, explique correctement et fonctionne avec les requêtes actuelles. |
+| État | En attente des autres décisions (D1 à D4, D6 à D16) du porteur et d'un avis juridique ; aucun développement. L'application actuelle continue pour les amis. | — |
 
 ## Points connus à reprendre
 
