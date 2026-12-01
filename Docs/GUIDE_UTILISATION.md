@@ -4,7 +4,7 @@ Lyrics & Vocab t'aide à retenir les mots anglais que tu entends dans tes chanso
 
 Il existe deux versions qui partagent les mêmes données :
 
-- **sur le PC** : l'application installée depuis Chrome ou Edge (adresse https://desktop-jd3qf3s.tail971f32.ts.net) ;
+- **sur le PC** : l'application installée depuis Chrome ou Edge (adresse https://<pc>.<tailnet>.ts.net) ;
 - **sur le téléphone** : l'application Android, qui fonctionne aussi sans réseau.
 
 ## 1. Premier lancement : choisir tes artistes

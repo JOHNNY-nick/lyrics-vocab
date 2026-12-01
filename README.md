@@ -22,22 +22,22 @@ Le système est installé et tourne sur ce PC depuis le 2026-10-12 :
 
 | Élément | État |
 | --- | --- |
-| Adresse (tailnet seulement) | https://desktop-jd3qf3s.tail971f32.ts.net |
+| Adresse | `https://<pc>.<tailnet>.ts.net` (voir `tailscale status` ; jamais écrite dans le dépôt) |
 | Backend | `C:/lyrics-vocab/depot` (clone de ce dépôt), tâche « Lyrics Vocab Backend » à l'ouverture de session, relancé s'il s'arrête |
 | PostgreSQL 16 | binaires autonomes dans `C:/lyrics-vocab/postgresql`, données dans `C:/lyrics-vocab/pgdata`, démarré par la même tâche, écoute sur 127.0.0.1:5432 |
 | IA | Ollama (démarrage avec Windows), modèle `llama3.1:8b` |
 | Paroles, artistes, traduction | sans aucune clé : LRCLIB, Deezer, IA locale (les clés Musixmatch, Genius, DeepL restent possibles dans `.env`) |
 | Sauvegardes | tâche « Lyrics Vocab Sauvegarde » chaque jour à 21:00, copie dans `OneDrive/lyrics-vocab-sauvegardes`, restauration testée |
-| Secrets | `C:/lyrics-vocab/secrets` : mot de passe PostgreSQL, `pgpass.conf`, clé de signature de l'APK et son mot de passe. **À copier sur une clé USB ou dans un coffre** : sans la clé de signature, les mises à jour de l'APK seront refusées. |
-| APK | `C:/lyrics-vocab/apk/lyrics-vocab.apk` (universel, 52 Mo, signé ; une copie dans `C:/Users/HP/Downloads`) |
+| Secrets | dossier hors du dépôt, lisible par ton compte seulement (liste des noms : [Docs/SECRETS.md](Docs/SECRETS.md)). **À copier sur une clé USB ou dans un coffre** : sans la clé de signature, les mises à jour de l'APK seront refusées. |
+| APK | `C:/lyrics-vocab/apk/lyrics-vocab.apk` (universel, 52 Mo, signé) |
 
 **Installer l'application sur le téléphone (seule étape restante)** :
-1. Sur le Galaxy A13, ouvrir l'application Tailscale et se connecter. **Sans Tailscale connecté sur le téléphone, l'application affiche « PC injoignable »** : le PC n'est pas accessible autrement. Activer « VPN toujours actif » et exclure Tailscale de l'optimisation de batterie.
-2. Dans Chrome sur le téléphone : https://desktop-jd3qf3s.tail971f32.ts.net/apk/lyrics-vocab.apk
+1. Sur le téléphone, ouvrir l'application Tailscale et se connecter. **Sans Tailscale connecté sur le téléphone, l'application affiche « PC injoignable »** : le PC n'est pas accessible autrement. Activer « VPN toujours actif » et exclure Tailscale de l'optimisation de batterie.
+2. Dans Chrome sur le téléphone : https://<pc>.<tailnet>.ts.net/apk/lyrics-vocab.apk
 3. Ouvrir le fichier téléchargé, autoriser l'installation depuis Chrome, confirmer (l'avertissement d'Android est normal).
 4. Au premier lancement : choisir ses artistes, autoriser les notifications.
 
-**Installer la PWA sur le PC** : ouvrir https://desktop-jd3qf3s.tail971f32.ts.net dans Chrome ou Edge → menu → « Installer Lyrics & Vocab », puis épingler l'icône à la barre des tâches.
+**Installer la PWA sur le PC** : ouvrir https://<pc>.<tailnet>.ts.net dans Chrome ou Edge → menu → « Installer Lyrics & Vocab », puis épingler l'icône à la barre des tâches.
 
 **Démarrage même sans ouvrir de session** (facultatif) : dans une console PowerShell administrateur, `powershell -File C:/lyrics-vocab/depot/scripts/installer_taches.ps1 -AuDemarrage` (demande le mot de passe Windows une fois).
 
@@ -162,11 +162,11 @@ Crée « Lyrics Vocab Backend » (au démarrage, sans session ouverte, 3 relance
 ### 8. Tailscale (A.4) **(toi)**
 
 1. Installer Tailscale sur le PC et le téléphone avec le même compte.
-2. Console d'administration : activer MagicDNS et HTTPS ; désactiver l'expiration de clé du PC ; ne jamais activer Funnel (SEC-05).
+2. Console d'administration : activer MagicDNS et HTTPS ; désactiver l'expiration de clé du PC ; Funnel seulement vers le port public 8001, protégé par code d.invitation (voir « Faire tester l.application à des amis »).
 3. Exposer le backend dans le tailnet : `tailscale serve --bg 8000`, puis `tailscale serve status` (attendu : `https://<pc>.<tailnet>.ts.net (tailnet only)` → `http://127.0.0.1:8000`).
 4. Sur Android : application Tailscale connectée, « VPN toujours actif », exclue de l'optimisation de batterie.
 
-Sur ce PC, Tailscale tourne déjà sous le nom `desktop-jd3qf3s.tail971f32.ts.net` et un `serve` existe : vérifier avec `tailscale serve status` qu'il pointe bien vers le port 8000 avant de le remplacer.
+Si un `serve` existe déjà sur le PC, vérifier avec `tailscale serve status` qu'il pointe bien vers le port 8000 avant de le remplacer.
 
 ### 9. Installer la PWA (ENV-T05)
 
@@ -177,7 +177,7 @@ Ouvrir `https://<pc>.<tailnet>.ts.net/` dans Chrome ou Edge → menu → « Inst
 Créer une fois la clé de signature, hors du dépôt, et la sauvegarder séparément (AND-14, SAV-08) :
 
 ```powershell
-keytool -genkey -v -keystore C:/lyrics-vocab/secrets/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+keytool -genkey -v -keystore <dossier des secrets>/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```
 
 Créer `app/android/key.properties` (ignoré par Git) :
@@ -186,7 +186,7 @@ Créer `app/android/key.properties` (ignoré par Git) :
 storePassword=…
 keyPassword=…
 keyAlias=upload
-storeFile=C:/lyrics-vocab/secrets/upload-keystore.jks
+storeFile=<dossier des secrets>/upload-keystore.jks
 ```
 
 Construire, puis publier pour le téléphone :
@@ -261,10 +261,10 @@ Modifier `OLLAMA_MODEL` ou la clé dans `.env`, redémarrer la tâche du backend
 ## Faire tester l'application à des amis
 
 1. Dans `backend/.env`, renseigner `PROPRIETAIRE_LOGIN=<ton compte Tailscale>` puis redémarrer le backend : chaque autre compte Tailscale aura sa propre base, créée à sa première connexion.
-2. Console Tailscale (https://login.tailscale.com/admin/machines) → appareil **desktop-jd3qf3s** → **⋯ → Share** → inviter l'ami par e-mail ou par lien (gratuit).
+2. Console Tailscale (https://login.tailscale.com/admin/machines) → appareil du PC → **⋯ → Share** → inviter l'ami par e-mail ou par lien (gratuit).
 3. Lui envoyer `lyrics-vocab.apk` et le guide `Docs/GUIDE_AMIS.md`.
 
-**Sans Tailscale** : depuis le 2026-10-21, Tailscale Funnel ouvre l'adresse https://desktop-jd3qf3s.tail971f32.ts.net à Internet (`tailscale funnel --bg --https=443 http://127.0.0.1:8001`, vérifier avec `tailscale funnel status`) ; un code d'invitation y est demandé à tout appareil sans Tailscale. Le tunnel Cloudflare reste en secours : la tâche planifiée « Lyrics Vocab Tunnel » lance `scripts/tunnel.ps1` à l'ouverture de session ; l'adresse `https://….trycloudflare.com` change à chaque démarrage et est publiée sur la branche `adresse` du dépôt, où l'application la retrouve seule. Chaque ami a besoin d'un code d'invitation :
+**Sans Tailscale** : depuis le 2026-10-21, Tailscale Funnel ouvre l'adresse https://<pc>.<tailnet>.ts.net à Internet (`tailscale funnel --bg --https=443 http://127.0.0.1:8001`, vérifier avec `tailscale funnel status`) ; un code d'invitation y est demandé à tout appareil sans Tailscale. Le tunnel Cloudflare reste en secours : la tâche planifiée « Lyrics Vocab Tunnel » lance `scripts/tunnel.ps1` à l'ouverture de session ; l'adresse `https://….trycloudflare.com` change à chaque démarrage et est publiée sur la branche `adresse` du dépôt, où l'application la retrouve seule. Chaque ami a besoin d'un code d'invitation :
 
 ```powershell
 cd C:\lyrics-vocab\depot\backend
@@ -278,11 +278,11 @@ cd C:\lyrics-vocab\depot\backend
 
 **Page d'administration** : http://127.0.0.1:8000/admin, **sur le PC uniquement** (refusée par Tailscale, même depuis tes appareils, et par le tunnel) : liste des utilisateurs, création de codes, retrait, suppression.
 
-Les codes sont stockés hachés dans `C:/lyrics-vocab/secrets/codes_acces.json` (`CODES_ACCES_FICHIER`). Sans code valide, le tunnel ne donne accès qu'à `/api/health` et à la vérification d'un code (`/api/acces/verifier`, page de lancement).
+Les codes sont stockés hachés dans le dossier des secrets (`codes_acces.json`) (`CODES_ACCES_FICHIER`). Sans code valide, le tunnel ne donne accès qu'à `/api/health` et à la vérification d'un code (`/api/acces/verifier`, page de lancement).
 
-**Notifications web** (navigateurs, iPhone) : renseigner `VAPID_FICHIER=C:/lyrics-vocab/secrets/vapid.pem` dans `backend/.env` puis redémarrer le backend ; la clé est créée au premier démarrage (la sauvegarder avec les autres secrets : la changer oblige chaque appareil à se réabonner, ce que la page de lancement fait seule). Après une modification de `iphone/`, copier `index.html`, `sw.js`, `manifest.json` et `icone.png` à la racine de la branche `adresse`.
+**Notifications web** (navigateurs, iPhone) : renseigner `VAPID_FICHIER=<dossier des secrets>/vapid.pem` dans `backend/.env` puis redémarrer le backend ; la clé est créée au premier démarrage (la sauvegarder avec les autres secrets : la changer oblige chaque appareil à se réabonner, ce que la page de lancement fait seule). Après une modification de `iphone/`, copier `index.html`, `sw.js`, `manifest.json` et `icone.png` à la racine de la branche `adresse`.
 
-Pour retirer un ami : console Tailscale → Machines → desktop-jd3qf3s → Share → révoquer. Sa base (`lyrics_vocab_u_…`) reste sur le PC ; la supprimer avec `DROP DATABASE` si besoin.
+Pour retirer un ami : console Tailscale → Machines → (le PC) → Share → révoquer. Sa base (`lyrics_vocab_u_…`) reste sur le PC ; la supprimer avec `DROP DATABASE` si besoin.
 
 ## Dépannage
 

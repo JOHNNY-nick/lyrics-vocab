@@ -131,7 +131,7 @@ void main() {
 
   test('adresses où un code peut être demandé : tunnel et adresse Tailscale (Funnel)', () {
     expect(adressePublique(Uri.parse('https://abc-def.trycloudflare.com/api')), isTrue);
-    expect(adressePublique(Uri.parse('https://desktop-jd3qf3s.tail971f32.ts.net/api')), isTrue);
+    expect(adressePublique(Uri.parse('https://pc-exemple.tailnet-exemple.ts.net/api')), isTrue);
     expect(adressePublique(Uri.parse('http://127.0.0.1:8000/api')), isFalse);
   });
 

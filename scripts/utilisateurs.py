@@ -55,7 +55,7 @@ def retirer(g: GestionUtilisateurs, nom: str) -> None:
     elif "@" in nom:
         print(
             f"{nom} passe par Tailscale : révoque le partage dans la console Tailscale "
-            "(Machines → desktop-jd3qf3s → Share)."
+            "(Machines → le PC → Share)."
         )
     else:
         print(f"Aucun code trouvé pour {nom}.")

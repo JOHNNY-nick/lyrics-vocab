@@ -358,7 +358,7 @@ $("zone-liste").addEventListener("click", async (e) => {
   if (action === "fiche") return ouvrirFiche(u, Number(bouton.dataset.i));
   if (action === "code") return creerCode(u.nom);
   if (action === "tailscale") {
-    return bandeau("Ami venu par Tailscale : révoque le partage dans la console Tailscale (Machines → desktop-jd3qf3s → Share).");
+    return bandeau("Ami venu par Tailscale : révoque le partage dans la console Tailscale (Machines → le PC → Share).");
   }
   if (action === "retirer") {
     if (!confirm(`Bloquer l'accès de ${u.nom} ? Ses mots restent sur le PC ; un nouveau code les lui rendra.`)) return;
