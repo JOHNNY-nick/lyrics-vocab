@@ -265,6 +265,11 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Accueil | La PWA saute le choix des artistes si le serveur en a déjà pour ce compte. | Sinon l'ami le referait à chaque nouvelle adresse du tunnel. |
 | Limites | Pas de mode hors ligne (PWA) ; notifications par Web Push depuis le 2026-10-14 (voir plus haut) ; dictée selon Safari. | Voir `Docs/GUIDE_IPHONE.md`. |
 
+## Points connus à reprendre
+
+- **Test chronométré instable** (noté le 2026-12-01) : `backend/app/tests/test_base.py::test_volumetrie_revisions_du_jour` exige que chaque mesure reste sous 0,05 s. Dans la suite complète, la première mesure (à froid) a atteint 0,10 s une fois ; le test passe relancé seul. Pistes : mesure d'échauffement écartée, ou médiane au lieu du maximum. Non modifié pour l'instant.
+- **Gradle** : une extension de VS Code a voulu passer le wrapper de 8.12 à 9.7.1 (2026-12-01) ; changement annulé. Une montée de version sera une tâche séparée, testée avec le build de l'APK.
+
 ## Exigences [S] non réalisées (reportées en v2, REC-03)
 
 - NOT-09 : relance 3 heures après la notification.
