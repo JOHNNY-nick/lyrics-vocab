@@ -1,10 +1,65 @@
-# Secrets (SEC-02, ENV-05)
+# ---------------------------------------------------------------
+# Secrets (SEC-02, ENV-05) : rien de ce qui suit ne doit être commité.
+# Avant tout « git add -f », se demander pourquoi le fichier est ignoré.
+# ---------------------------------------------------------------
+# Variables d'environnement (toutes variantes, sauf le modèle)
 .env
-*.jks
-key.properties
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
 
+# Signature Android
+*.jks
+*.keystore
+**/key.properties
+*.p12
+*.pfx
+
+# Clés et certificats (VAPID, TLS, SSH…)
+*.pem
+*.key
+*.crt
+id_rsa*
+id_ed25519*
+
+# Fichiers de secrets propres au projet
+secrets/
+**/codes_acces.json
+pgpass.conf
+**/pgpass.conf
+*.token
+gh-token*
+.netrc
+
+# Données personnelles et sauvegardes (bases, exports, journaux)
+*.dump
+*.sql.gz
+*.backup
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.jsonl
+sauvegardes/
+logs/
+
+# Binaires distribués (publiés ailleurs, jamais dans Git)
+*.apk
+*.aab
+*.ipa
+
+# Dossiers locaux du PC de service (outils, état, tunnel)
+outils/
+tunnel/
+etat/
+
+# ---------------------------------------------------------------
 # Python
+# ---------------------------------------------------------------
 backend/.venv/
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -12,7 +67,9 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Flutter
+# ---------------------------------------------------------------
+# Flutter / Android
+# ---------------------------------------------------------------
 app/build/
 app/.dart_tool/
 app/.flutter-plugins
@@ -23,9 +80,13 @@ app/android/app/release/
 app/**/GeneratedPluginRegistrant.*
 app/coverage/
 
-# Divers
-*.log
-*.dump
+# ---------------------------------------------------------------
+# Éditeurs et système
+# ---------------------------------------------------------------
 .idea/
 .vscode/
-app/android/key.properties
+*.iml
+.github/modernize/
+.DS_Store
+Thumbs.db
+desktop.ini
