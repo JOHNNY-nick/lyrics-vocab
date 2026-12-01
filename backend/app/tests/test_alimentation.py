@@ -16,9 +16,7 @@ MOI = {"Cf-Ray": "x", "X-Code-Acces": "LV-MOI1-MOI2"}
 def _codes(parametres, tmp_path) -> None:
     fichier = tmp_path / "codes.json"
     fichier.write_text(
-        json.dumps(
-            {empreinte("LV-AAAA-BBBB"): "invite:mangala", empreinte("LV-MOI1-MOI2"): "moi@x"}
-        ),
+        json.dumps({empreinte("LV-AAAA-BBBB"): "invite:ami", empreinte("LV-MOI1-MOI2"): "moi@x"}),
         encoding="utf-8",
     )
     parametres.proprietaire_login = "moi@x"
