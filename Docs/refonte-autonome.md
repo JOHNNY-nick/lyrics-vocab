@@ -1,8 +1,7 @@
 # Lyrics & Vocab autonome — document de conception
 
-> Statut : **proposition**, rédigée le 1er décembre 2026, à valider par le porteur.
-> Aucune ligne de code de l'application n'est écrite tant que les décisions de la section 15
-> ne sont pas prises. Les points juridiques (sections 5.2, 6, 7 et 9.1) sont à faire valider par un
+> Statut : **décisions D1 à D16 prises le 1er décembre 2026** (section 15). Le développement
+> commence après l'accord du porteur sur le plan de la V0. Les points juridiques (sections 5.2, 6, 7 et 9.1) sont à faire valider par un
 > juriste : ce document décrit les risques, il ne tranche pas.
 
 ## 1. Objet et périmètre
@@ -36,6 +35,9 @@ Notes sur 5, appréciation de l'auteur de l'essai.
 | gemma3:1b | 0,81 Go | 0,9 Go | ≈ 107 jetons/s | 2,4 (« ghosted » → « éteint ») | 3,4 | bons |
 | qwen3:1.7b | 1,36 Go | 1,7 Go | ≈ 85 jetons/s | **vide** avec la requête actuelle ; 1,2 sans « réflexion » | 3,0 | souvent faux (phrase anglaise en français) |
 | qwen3.5:2b | 2,68 Go | 3,0 Go | ≈ 40 jetons/s | **vide** avec la requête actuelle ; 1,6 sans « réflexion » | 3,8 | bons |
+| phi4-mini (3,8B) | 2,49 Go | 3,65 Go | ≈ 31 jetons/s | 2,4 (« ghosted » → « ignoré ; murmuré sur mon téléphone ») | **4,2** | bons, quelques fautes de français |
+
+gemma3:4b et qwen3.5:4b n'ont pas pu être essayés : le disque du PC n'avait pas assez d'espace libre (règle : 3 Go libres en permanence).
 
 Conclusions qui guident la conception :
 
@@ -160,7 +162,7 @@ Mobile : **IA légère**. Desktop : **modèle moyen**.
 | Téléphone (6 Go de RAM et plus) — **retenu** | **gemma3:1b** (Q4, 0,81 Go) | Fonctionne avec les requêtes actuelles sans les modifier ; explications correctes (3,4/5) ; exercices bons ; le plus petit et le plus rapide | Licence « conditions Gemma » (pas Apache) : redistribution avec le texte des conditions et la politique d'usages interdits |
 | Téléphone, remplaçant éventuel | Gemma 4 E2B (format LiteRT-LM, Apache 2.0) ; Qwen3.5 0.8B (Apache 2.0, `think: false`) | Licence plus simple | Taille LiteRT de Gemma 4 E2B inconnue (4,6 Go en GGUF Ollama, trop lourd) ; non testés |
 | PC Windows — **retenu** | **llama3.1:8b** (Q4_K_M, 4,9 Go) | Le meilleur de l'essai (traduction 3,6/5, explication 4,0/5) ; c'est le modèle du service actuel, dont les requêtes sont déjà réglées | Licence Llama : mention « Built with Llama ». Demande 16 Go de RAM (5,6 Go mesurés en fonctionnement) ; sur ce PC, environ 11 jetons/s, soit une explication en 10 à 14 s ; sans carte graphique, nettement plus lent (non mesuré) |
-| PC de 8 à 16 Go (D16, décidé) | **Modèle intermédiaire de 4 à 7 milliards de paramètres**, à choisir par l'essai : candidats gemma3:4b (3,35 Go), qwen3.5:4b (3,32 Go), phi4-mini 3.8B (2,49 Go) | Décision du porteur : une IA aussi sur ces PC | Traduction par le dictionnaire, sauf si l'essai montre une qualité égale au 8B. Essai reporté : 2,4 Go libres sur le disque du PC le 1er décembre au soir |
+| PC de 8 à 16 Go (D16) — **recommandé** | **phi4-mini** (3,8B, licence MIT, 2,49 Go, 3,65 Go de RAM mesurés) | Meilleures explications de l'essai (4,2/5), exercices bons, ≈ 31 jetons/s sur ce PC ; licence la plus simple | **Traduction par le dictionnaire** (2,4/5, loin du 8B). Sur un PC de 8 Go, la marge est faible : IA proposée, pas imposée. gemma3:4b et qwen3.5:4b restent à essayer quand le disque le permettra |
 
 ### 4.4 Budget
 
@@ -410,26 +412,46 @@ E2B (LiteRT) et de Qwen3.5 0.8B ; liste officielle des appareils compatibles ave
 texte actuel des conditions de Deezer et existence de conditions LRCLIB ; statut des sorties
 de Llama 3.1 dans un produit commercial.
 
-## 15. Décisions à prendre
+## 15. Décisions prises (1er décembre 2026)
 
-| # | Décision | Options | Recommandation |
-| --- | --- | --- | --- |
-| D1 | Source des paroles | (a) collées, (b) LRCLIB + Deezer, (c) combinaison | **(a) pour la V0**, (c) ensuite si le juriste l'accepte |
-| D2 | Source du dictionnaire | Wiktionnaire français, Wiktionary anglais, les deux | **Wiktionnaire français, complété par les traductions du Wiktionary anglais**, après comparaison à l'étape 1 ; CC BY-SA accepté |
-| D3 | Nombre de mots préparés à l'avance | 10 000, 20 000, plus | **10 000 pour la V0** (environ 4,5 jours de calcul en 8B), extension à 20 000 ensuite |
-| D4 | Modèle pour la préparation en lot | Tout en 8B ; 8B pour les explications et 3B pour les exercices | **8B pour les explications, 3B pour les exercices** (qualité équivalente, deux fois plus rapide) |
-| D5 | Modèles d'IA embarqués | — | **Décidé le 1er décembre 2026** : mobile **gemma3:1b** (IA légère), desktop **llama3.1:8b** (modèle moyen) |
-| D6 | Seuil matériel de l'IA | Téléphone : 4, 6 ou 8 Go ; PC : 16 Go | **6 Go sur téléphone, 16 Go sur PC** |
-| D16 | PC de 8 à 16 Go | — | **Décidé le 1er décembre 2026** : IA avec un modèle intermédiaire (4 à 7 milliards de paramètres), choisi après l'essai ; traduction par le dictionnaire sauf qualité égale au 8B |
-| D7 | Licence du code Community | MIT (comme Clean Slate), Apache 2.0, propriétaire | **MIT**, publiée à la version 1.0 |
-| D8 | Modèle économique | A, B, C (section 9) | **B (open core)** si Legacy Corporation vend Clean Slate de la même façon ; sinon **A** au lancement, B plus tard |
-| D9 | Organisation du code | Branche, worktree, nouveau dépôt | **Nouveau dépôt privé** |
-| D10 | Mises à jour | Recherche automatique ou à la demande | **À la demande par défaut**, automatique en option |
-| D11 | Identité de l'application | Nouvel identifiant et nouvelle clé, ou reprise de l'actuel | **Nouvel identifiant, nouvelle clé** (coexistence avec l'application des amis) |
-| D12 | Migration des amis | Export par l'ami, export par le porteur avec accord, pas de migration | **Export v2 par l'ami** ; export par le porteur seulement avec son accord |
-| D13 | Nom et éditeur | « Lyrics & Vocab », autre nom ; publication au nom du porteur ou de Legacy Corporation | À décider avec l'immatriculation ; vérifier la disponibilité du nom |
-| D14 | Périmètre du juriste | Paroles, Deezer, LRCLIB, CC BY-SA, conditions Gemma, sorties de Llama, vente hors Play Store | **Tous ces points, en une consultation**, avant l'étape 4 et la version 1.0 |
-| D15 | Calendrier Windows | Avec Android ou après la 1.0 Android | **Après** l'APK alpha (étape 6) |
+| # | Décision |
+| --- | --- |
+| D1 | Paroles **collées par l'utilisateur** pour la V0 ; LRCLIB et Deezer seulement si le juriste l'accepte |
+| D2 | **Wiktionnaire français en priorité**, complété par le Wiktionary anglais ; CC BY-SA accepté (attribution, partage à l'identique des données du dictionnaire) |
+| D3 | **10 000 mots** préparés pour la V0 |
+| D4 | Préparation en lot : **8B pour les explications, 3B pour les exercices** |
+| D5 | IA embarquée : **gemma3:1b** sur mobile, **llama3.1:8b** sur desktop |
+| D6 | Seuils : IA à partir de **6 Go** de RAM sur téléphone ; sur PC, modèle intermédiaire à partir de **8 Go**, 8B à partir de **16 Go** |
+| D7 | Code gratuit sous **licence MIT** |
+| D8 | **Open core**, comme Clean Slate |
+| D9 | **Nouveau dépôt privé** pendant le développement ; la partie gratuite (MIT) devient publique au lancement |
+| D10 | Mises à jour **vérifiées à la demande** par défaut |
+| D11 | **Nouvel identifiant d'application et nouvelle clé de signature** |
+| D12 | **Export des données par l'ami lui-même** |
+| D13 | Nom et éditeur décidés à l'**immatriculation de Legacy Corporation** (voir 15.1) |
+| D14 | **Une seule consultation juridique** pour tous les points (paroles, Deezer, LRCLIB, CC BY-SA, conditions Gemma, sorties de Llama, vente hors Play Store) |
+| D15 | Version **Windows après l'APK alpha** |
+| D16 | PC de 8 à 16 Go : IA avec un modèle intermédiaire ; **recommandé : phi4-mini** (section 4.3), traduction par le dictionnaire |
+
+### 15.1 Le nom « Lyrics & Vocab » est-il déjà utilisé ? (constat, pas un avis juridique)
+
+Recherche web du 1er décembre 2026 :
+
+- aucune application nommée exactement « Lyrics & Vocab » trouvée sur Google Play ni sur l'App
+  Store ;
+- un projet personnel sur GitHub s'appelle « Lyrics & Vocab Companion » (extension Chrome et
+  application, espagnol) ;
+- noms proches dans la même catégorie : LyricLingo, Songlyo, LingoClip, LyricFluent, Lyrics
+  Hunt, Lirica, LyriGo ;
+- aucune marque « Lyrics & Vocab » trouvée par recherche web. **Ce n'est pas une recherche dans
+  les registres** : à faire dans les bases de l'INPI, de l'EUIPO (TMview) et de l'USPTO, avec et
+  sans « & », avant l'immatriculation.
+
+Sources : [Lyrics & Vocab Companion](https://github.com/Nephistoz/lyrics-companion) ·
+[LyricLingo](https://apps.apple.com/us/app/lyriclingo-learn-with-music/id6756243933) ·
+[Songlyo](https://play.google.com/store/apps/details?id=com.everest.songlyo) ·
+[LingoClip](https://apps.apple.com/us/app/lingoclip/id1192698323) ·
+[Lyrics Hunt](https://play.google.com/store/apps/details?id=com.vova.songhunter&hl=en_US).
 
 ## Sources
 
