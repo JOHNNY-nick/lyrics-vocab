@@ -215,6 +215,18 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Contrôle | Port 8001 : code d'invitation exigé, sauf requête portant une identité Tailscale sans `Tailscale-Funnel-Request` ni `Cf-Ray` (appareil du tailnet). Vérifié le 2026-10-21 avec un serveur d'écho : Tailscale efface les en-têtes Tailscale-* envoyés par le client, marque les visiteurs Funnel et ajoute la vraie identité aux appareils du tailnet. | En cas de doute, un code est demandé, jamais l'accès donné. |
 | Applications | Le code peut être demandé sur l'adresse Tailscale (téléphone sans Tailscale) ; la page de lancement iPhone accepte l'adresse Funnel ; la PWA ouverte par elle garde les notifications par la page de lancement. | Une même adresse sert aux deux cas. |
 
+## Essais de code d'invitation limités (2026-12-01)
+
+| Sujet | Décision | Raison |
+| --- | --- | --- |
+| Constat | Audit de sécurité : aucune limite aux essais de code. `/api/sync/` échappait à la limite de débit, et ailleurs la limite suivait `X-Appareil-Id`, choisi par le client. | L'adresse Funnel est publique (`adresse.json`, registres de certificats) : la protection repose sur le code. |
+| IP réelle | Un en-tête d'IP n'est cru que pour une requête reçue sur le port public (8001) depuis le PC lui-même (tailscaled, cloudflared). Funnel (marque `Tailscale-Funnel-Request`) : dernière valeur de `X-Forwarded-For`. Cloudflare (`Cf-Ray` sans marque Funnel) : `Cf-Connecting-IP`. Sinon : compteur commun « inconnue ». (`ip_reelle`, `app/core/codes_acces.py`) | Vérifié le 2026-12-01 par un serveur d'écho derrière Funnel (port 8443 ouvert le temps de l'essai) avec de faux en-têtes : Tailscale **remplace** `X-Forwarded-For` (6.6.6.6 envoyé, vraie IP reçue seule), efface `Tailscale-User-Login`, ajoute sa marque, mais **laisse passer** `Cf-Connecting-IP` (7.7.7.7 reçu) : il ne doit jamais être lu pour une requête Funnel. |
+| Seuils | Un échec = code invalide présenté (`X-Code-Acces` ou `/api/acces/verifier`) ; sans code, rien n'est compté. 10 échecs en 15 min par IP : IP bloquée 15 min (429 `trop_de_tentatives`, code non vérifié). 100 échecs en une heure toutes IP confondues : codes refusés 15 min, sauf aux IP ayant présenté un code valide depuis 24 h. Un code valide remet le compteur de l'IP à zéro. Paramètres `TENTATIVES_*`, `CONFIANCE_HEURES`. | Au plus ~2 400 essais par jour pour 31⁸ ≈ 8,5·10¹¹ codes. Les amis déjà connus ne peuvent pas être bloqués par un inconnu. |
+| Limite de débit | Requêtes venues d'Internet : limite par IP réelle (plus par `X-Appareil-Id`) ; PC et tailnet inchangés. | Changer d'identifiant d'appareil ne contourne plus la limite. |
+| Mémoire | Tables par IP ou appareil plafonnées à `SUIVI_MAX_ENTREES` (10 000) : entrées expirées purgées, puis les plus anciennes retirées. | Un en-tête changé à chaque requête faisait grossir la table sans fin ; le plafond global reste la borne même si des compteurs sortent. |
+| Journal d'accès | Refus et blocages dans `LOG_DIR/acces-AAAA-MM-JJ.jsonl`, avec l'IP, jamais le code ; un fichier par jour UTC, effacé quand il a 30 jours (`JOURNAL_ACCES_JOURS`), au démarrage puis chaque minute. Le journal principal ne reçoit que `blocage_codes_acces` (sans IP). | Décision de l'utilisateur : IP utiles pour comprendre une attaque, conservées 30 jours au plus. Le journal principal tourne par taille et peut garder des lignes plusieurs mois. |
+| Page de lancement iPhone | Inchangée : un 429 y est traité comme un PC sans vérification, l'application s'ouvre puis affiche le message du serveur. | La branche `adresse` n'est pas modifiée. |
+
 ## Niveau des phrases d'exercice (2026-10-20)
 
 | Sujet | Décision | Raison |

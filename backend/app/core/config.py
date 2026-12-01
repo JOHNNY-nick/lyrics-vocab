@@ -92,6 +92,21 @@ class Parametres(BaseSettings):
     version_client_min: str = "1.0.0"
     verifier_migrations: bool = True
 
+    # Essais de code d'invitation depuis Internet (app/core/tentatives.py) : au-delà de
+    # TENTATIVES_MAX_IP échecs en TENTATIVES_FENETRE_MIN, l'adresse IP est bloquée
+    # TENTATIVES_BLOCAGE_MIN ; au-delà de TENTATIVES_MAX_GLOBAL échecs par heure, toutes IP
+    # confondues, seules les IP ayant présenté un code valide depuis CONFIANCE_HEURES passent.
+    tentatives_max_ip: int = 10
+    tentatives_fenetre_min: int = 15
+    tentatives_blocage_min: int = 15
+    tentatives_max_global: int = 100
+    tentatives_blocage_global_min: int = 15
+    confiance_heures: int = 24
+    # Plafond des tables en mémoire indexées par IP ou appareil (limite de débit, essais).
+    suivi_max_entrees: int = 10_000
+    # Journal des accès refusés (acces-AAAA-MM-JJ.jsonl, avec l'IP) : effacé après ce délai.
+    journal_acces_jours: int = 30
+
     @field_validator("database_url")
     @classmethod
     def _url_sqlalchemy(cls, valeur: str) -> str:

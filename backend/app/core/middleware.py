@@ -3,12 +3,14 @@
 import json
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from collections.abc import Callable
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.codes_acces import ip_reelle, par_internet
 from app.core.logging import identifiant_correlation, journaliser
+from app.core.tentatives import ajouter_plafonne
 
 ENTETE_CORRELATION = "x-request-id"
 ENTETE_APPAREIL = "x-appareil-id"
@@ -158,12 +160,29 @@ class LimiteDebitMiddleware:
     """60 requêtes par minute et par appareil, hors synchronisation (SEC-12)."""
 
     def __init__(
-        self, app: ASGIApp, limite_par_minute: int, horloge: Callable[[], float] = time.monotonic
+        self,
+        app: ASGIApp,
+        limite_par_minute: int,
+        horloge: Callable[[], float] = time.monotonic,
+        port_public: int = 0,
+        max_entrees: int = 10_000,
     ) -> None:
         self.app = app
         self.limite = limite_par_minute
         self.horloge = horloge
-        self.historique: dict[str, deque[float]] = defaultdict(deque)
+        self.port_public = port_public
+        self.max_entrees = max_entrees
+        # Clé -> fenêtre d'une minute ; plafonnée à max_entrees (expirées purgées, puis les
+        # plus anciennes retirées), sinon un en-tête changé à chaque requête la ferait grossir.
+        self.historique: OrderedDict[str, deque[float]] = OrderedDict()
+
+    def _cle(self, scope: Scope) -> str:
+        """Venue d'Internet : l'IP réelle (l'identifiant d'appareil est choisi par le client) ;
+        sur le PC et le tailnet : l'appareil, à défaut l'adresse de connexion."""
+        if par_internet(scope, self.port_public):
+            return "ip:" + ip_reelle(scope, self.port_public)
+        client = scope.get("client") or ("inconnu", 0)
+        return _entete(scope, ENTETE_APPAREIL) or client[0]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         chemin = scope.get("path", "")
@@ -174,12 +193,18 @@ class LimiteDebitMiddleware:
         ):
             await self.app(scope, receive, send)
             return
-        client = scope.get("client") or ("inconnu", 0)
-        cle = _entete(scope, ENTETE_APPAREIL) or client[0]
+        cle = self._cle(scope)
         maintenant = self.horloge()
-        fenetre = self.historique[cle]
+        fenetre = self.historique.get(cle) or deque()
         while fenetre and maintenant - fenetre[0] >= FENETRE_DEBIT_S:
             fenetre.popleft()
+        ajouter_plafonne(
+            self.historique,
+            cle,
+            fenetre,
+            self.max_entrees,
+            lambda f: not f or maintenant - f[-1] >= FENETRE_DEBIT_S,
+        )
         if len(fenetre) >= self.limite:
             await _repondre_json(
                 send,

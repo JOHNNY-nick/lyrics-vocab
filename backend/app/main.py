@@ -24,9 +24,15 @@ from app.core.config import DOSSIER_BACKEND, Parametres, obtenir_parametres
 from app.core.database import attendre_base, creer_fabrique, creer_moteur
 from app.core.errors import installer_gestionnaires
 from app.core.locataires import Locataire, Locataires
-from app.core.logging import configurer_journaux, journaliser
+from app.core.logging import (
+    configurer_journal_acces,
+    configurer_journaux,
+    journaliser,
+    purger_journal_acces,
+)
 from app.core.middleware import CorrelationMiddleware, LimiteDebitMiddleware, TailleCorpsMiddleware
 from app.core.resilience import Disjoncteur
+from app.core.tentatives import Seuils, Tentatives
 from app.routers import admin, artistes, mots, notifications, revisions, sante, sync, systeme
 from app.services import (
     alimentation,
@@ -152,14 +158,18 @@ def verifier_migrations(moteur) -> None:
         )
 
 
-async def _enregistrer_connexions(locataires: Locataires) -> None:
-    """Dernières connexions écrites dans leur fichier toutes les minutes."""
+async def _enregistrer_connexions(
+    locataires: Locataires, dossier_journaux: Path | None, jours_acces: int
+) -> None:
+    """Toutes les minutes : dernières connexions écrites dans leur fichier, et journal des
+    accès refusés (avec IP) purgé au-delà de JOURNAL_ACCES_JOURS."""
     while True:
         await asyncio.sleep(60)
         try:
             await asyncio.to_thread(locataires.connexions.enregistrer)
         except OSError:
             pass
+        await asyncio.to_thread(purger_journal_acces, dossier_journaux, jours_acces)
 
 
 def creer_app(
@@ -180,6 +190,8 @@ def creer_app(
             parametres.journal_fichiers,
             parametres.valeurs_secretes(),
         )
+        configurer_journal_acces(dossier)
+        purger_journal_acces(dossier, parametres.journal_acces_jours)
         moteur = creer_moteur(parametres.database_url)
         await asyncio.to_thread(attendre_base, moteur, parametres.attente_base_s)
         if parametres.verifier_migrations:
@@ -237,7 +249,9 @@ def creer_app(
             # Bases des utilisateurs existantes : reprise de leurs enrichissements.
             await asyncio.to_thread(locataires.tous)
             notifications = asyncio.create_task(notifications_mots.boucle(conteneur))
-            connexions = asyncio.create_task(_enregistrer_connexions(locataires))
+            connexions = asyncio.create_task(
+                _enregistrer_connexions(locataires, dossier, parametres.journal_acces_jours)
+            )
             envois_push = asyncio.create_task(
                 push_web.boucle(app.state.push, locataires, parametres.fuseau_pc)
             )
@@ -278,7 +292,12 @@ def creer_app(
         app.include_router(routeur)
 
     app.add_middleware(GZipMiddleware, minimum_size=TAILLE_MIN_GZIP)
-    app.add_middleware(LimiteDebitMiddleware, limite_par_minute=parametres.limite_requetes_min)
+    app.add_middleware(
+        LimiteDebitMiddleware,
+        limite_par_minute=parametres.limite_requetes_min,
+        port_public=parametres.port_public,
+        max_entrees=parametres.suivi_max_entrees,
+    )
     app.add_middleware(
         TailleCorpsMiddleware,
         max_ko=parametres.corps_max_ko,
@@ -293,7 +312,14 @@ def creer_app(
         )
     codes = CodesAcces(parametres.codes_acces_fichier)
     app.state.codes_acces = codes
-    app.add_middleware(AccesTunnelMiddleware, codes=codes, port_public=parametres.port_public)
+    tentatives = Tentatives(Seuils.depuis(parametres))
+    app.state.tentatives = tentatives
+    app.add_middleware(
+        AccesTunnelMiddleware,
+        codes=codes,
+        port_public=parametres.port_public,
+        tentatives=tentatives,
+    )
     app.add_middleware(CorrelationMiddleware)
 
     if parametres.apk_dir and Path(parametres.apk_dir).is_dir():

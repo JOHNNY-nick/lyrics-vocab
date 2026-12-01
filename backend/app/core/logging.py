@@ -4,9 +4,10 @@ import json
 import logging
 import logging.handlers
 import re
+import threading
 from collections import deque
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -108,6 +109,63 @@ def journaliser(evenement: str, niveau: str = "info", **champs: Any) -> None:
     _journal.log(
         NIVEAUX.get(niveau, logging.INFO), json.dumps(donnees, ensure_ascii=False, default=str)
     )
+
+
+# --- Journal des accès refusés depuis Internet --------------------------------------------
+# Il contient l'adresse IP des visiteurs (jamais le code) : un fichier par jour UTC,
+# acces-AAAA-MM-JJ.jsonl, effacé après JOURNAL_ACCES_JOURS (purge au démarrage puis chaque
+# minute, voir app/main.py). Le journal principal, à rotation par taille, n'a jamais d'IP.
+PREFIXE_JOURNAL_ACCES = "acces-"
+MOTIF_JOURNAL_ACCES = re.compile(r"^acces-(\d{4}-\d{2}-\d{2})\.jsonl$")
+_acces_dossier: Path | None = None
+_acces_verrou = threading.Lock()
+
+
+def configurer_journal_acces(dossier: Path | None) -> None:
+    global _acces_dossier
+    _acces_dossier = dossier
+    if dossier is not None:
+        dossier.mkdir(parents=True, exist_ok=True)
+
+
+def journaliser_acces(evenement: str, **champs: Any) -> None:
+    """Écrit un événement d'accès (avec IP) dans le fichier du jour ; rien sans dossier."""
+    if _acces_dossier is None:
+        return
+    # Jamais de code d'invitation, même transmis par erreur.
+    champs = {k: v for k, v in champs.items() if "code" not in k.lower()}
+    donnees = construire_evenement(evenement, "avertissement", composant="acces", **champs)
+    jour = datetime.now(UTC).date().isoformat()
+    ligne = json.dumps(donnees, ensure_ascii=False, default=str) + "\n"
+    with _acces_verrou:
+        try:
+            with open(
+                _acces_dossier / f"{PREFIXE_JOURNAL_ACCES}{jour}.jsonl", "a", encoding="utf-8"
+            ) as f:
+                f.write(ligne)
+        except OSError:
+            pass
+
+
+def purger_journal_acces(dossier: Path | None, jours: int, aujourd_hui: date | None = None) -> int:
+    """Efface les fichiers acces-AAAA-MM-JJ.jsonl dont la plus vieille ligne (00:00 UTC du jour
+    du fichier) a `jours` jours ou plus ; renvoie leur nombre. Le fichier du jour J disparaît
+    le jour J + `jours` : aucune ligne n'est gardée plus de `jours` jours."""
+    if dossier is None or not dossier.is_dir():
+        return 0
+    limite = (aujourd_hui or datetime.now(UTC).date()) - timedelta(days=jours - 1)
+    effaces = 0
+    for fichier in dossier.iterdir():
+        trouve = MOTIF_JOURNAL_ACCES.match(fichier.name)
+        if not trouve:
+            continue
+        try:
+            if date.fromisoformat(trouve.group(1)) < limite:
+                fichier.unlink()
+                effaces += 1
+        except (ValueError, OSError):
+            continue
+    return effaces
 
 
 def erreurs_recentes(limite: int = 50) -> list[dict]:

@@ -8,6 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.codes_acces import (
+    TROP_DE_TENTATIVES,
+    ip_reelle,
+    requete_par_internet,
+    verifier_avec_limite,
+)
 from app.core.database import obtenir_session
 from app.core.errors import ErreurApi
 from app.models import AbonnementPush
@@ -51,10 +57,20 @@ async def verifier_code(request: Request) -> JSONResponse:
     """Page de lancement iPhone (autre origine) : le code est-il valide ? Corps en texte brut,
     donc requête « simple » sans prévol CORS ; le code n'apparaît pas dans l'adresse."""
     code = (await request.body())[:LONGUEUR_CODE_MAX].decode("utf-8", errors="ignore").strip()
-    valide = request.app.state.codes_acces.compte(code) is not None
+    etat = request.app.state
+    cors = {"Access-Control-Allow-Origin": "*"}
+    if code and requete_par_internet(request):
+        # Mêmes limites d'essais que l'en-tête X-Code-Acces (app/core/tentatives.py).
+        ip = ip_reelle(request.scope, etat.parametres.port_public)
+        compte = verifier_avec_limite(etat.codes_acces, etat.tentatives, ip, code, request.url.path)
+        if compte is False:
+            return JSONResponse(TROP_DE_TENTATIVES, status_code=429, headers=cors)
+        valide = compte is not None
+    else:
+        valide = bool(code) and etat.codes_acces.compte(code) is not None
     return JSONResponse(
         {"valide": valide, "cle_push": _push(request).cle_publique if valide else None},
-        headers={"Access-Control-Allow-Origin": "*"},
+        headers=cors,
     )
 
 
