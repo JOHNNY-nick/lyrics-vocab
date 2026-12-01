@@ -160,7 +160,7 @@ Mobile : **IA légère**. Desktop : **modèle moyen**.
 | Téléphone (6 Go de RAM et plus) — **retenu** | **gemma3:1b** (Q4, 0,81 Go) | Fonctionne avec les requêtes actuelles sans les modifier ; explications correctes (3,4/5) ; exercices bons ; le plus petit et le plus rapide | Licence « conditions Gemma » (pas Apache) : redistribution avec le texte des conditions et la politique d'usages interdits |
 | Téléphone, remplaçant éventuel | Gemma 4 E2B (format LiteRT-LM, Apache 2.0) ; Qwen3.5 0.8B (Apache 2.0, `think: false`) | Licence plus simple | Taille LiteRT de Gemma 4 E2B inconnue (4,6 Go en GGUF Ollama, trop lourd) ; non testés |
 | PC Windows — **retenu** | **llama3.1:8b** (Q4_K_M, 4,9 Go) | Le meilleur de l'essai (traduction 3,6/5, explication 4,0/5) ; c'est le modèle du service actuel, dont les requêtes sont déjà réglées | Licence Llama : mention « Built with Llama ». Demande 16 Go de RAM (5,6 Go mesurés en fonctionnement) ; sur ce PC, environ 11 jetons/s, soit une explication en 10 à 14 s ; sans carte graphique, nettement plus lent (non mesuré) |
-| PC de moins de 16 Go (à décider, D16) | llama3.2:3b (2,0 Go), ou pas d'IA | Le 8B n'y tient pas confortablement | Traductions du 3B mauvaises : jamais utilisé pour traduire |
+| PC de 8 à 16 Go (D16, décidé) | **Modèle intermédiaire de 4 à 7 milliards de paramètres**, à choisir par l'essai : candidats gemma3:4b (3,35 Go), qwen3.5:4b (3,32 Go), phi4-mini 3.8B (2,49 Go) | Décision du porteur : une IA aussi sur ces PC | Traduction par le dictionnaire, sauf si l'essai montre une qualité égale au 8B. Essai reporté : 2,4 Go libres sur le disque du PC le 1er décembre au soir |
 
 ### 4.4 Budget
 
@@ -420,7 +420,7 @@ de Llama 3.1 dans un produit commercial.
 | D4 | Modèle pour la préparation en lot | Tout en 8B ; 8B pour les explications et 3B pour les exercices | **8B pour les explications, 3B pour les exercices** (qualité équivalente, deux fois plus rapide) |
 | D5 | Modèles d'IA embarqués | — | **Décidé le 1er décembre 2026** : mobile **gemma3:1b** (IA légère), desktop **llama3.1:8b** (modèle moyen) |
 | D6 | Seuil matériel de l'IA | Téléphone : 4, 6 ou 8 Go ; PC : 16 Go | **6 Go sur téléphone, 16 Go sur PC** |
-| D16 | PC de moins de 16 Go | Pas d'IA ; llama3.2:3b ; 8B quand même (lent, risque de saturation) | **Pas d'IA par défaut, 3B proposé en option** |
+| D16 | PC de 8 à 16 Go | — | **Décidé le 1er décembre 2026** : IA avec un modèle intermédiaire (4 à 7 milliards de paramètres), choisi après l'essai ; traduction par le dictionnaire sauf qualité égale au 8B |
 | D7 | Licence du code Community | MIT (comme Clean Slate), Apache 2.0, propriétaire | **MIT**, publiée à la version 1.0 |
 | D8 | Modèle économique | A, B, C (section 9) | **B (open core)** si Legacy Corporation vend Clean Slate de la même façon ; sinon **A** au lancement, B plus tard |
 | D9 | Organisation du code | Branche, worktree, nouveau dépôt | **Nouveau dépôt privé** |
