@@ -37,7 +37,22 @@ Notes sur 5, appréciation de l'auteur de l'essai.
 | qwen3.5:2b | 2,68 Go | 3,0 Go | ≈ 40 jetons/s | **vide** avec la requête actuelle ; 1,6 sans « réflexion » | 3,8 | bons |
 | phi4-mini (3,8B) | 2,49 Go | 3,65 Go | ≈ 31 jetons/s | 2,4 (« ghosted » → « ignoré ; murmuré sur mon téléphone ») | **4,2** | bons, quelques fautes de français |
 
-gemma3:4b et qwen3.5:4b n'ont pas pu être essayés : le disque du PC n'avait pas assez d'espace libre (règle : 3 Go libres en permanence).
+**Essai complémentaire du 2 décembre (modèle intermédiaire, D16).** Une fois de l'espace libéré
+sur le disque, gemma3:4b et qwen3.5:4b ont été essayés avec le même protocole ; le 8B et
+phi4-mini ont été refaits dans la même session pour une comparaison homogène (les notes du 8B
+diffèrent un peu du premier essai : même protocole, réponses du modèle différentes). Chaque
+modèle d'essai a été supprimé après son passage.
+
+| Modèle | Téléchargement | Mémoire | Vitesse sur ce PC | Un exercice | Traduction | Explication | Exercices valides | Fautes de français relevées | Licence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| llama3.1:8b (référence) | 4,9 Go | 5,6 Go | ≈ 8 jetons/s | ≈ 7,7 s | 3,2 (« lowkey » → « fatigué(e) en cachette ») | 4,0 | 15/15 | « j'ai dû débrouiller » | Llama |
+| **gemma3:4b** — retenu | 3,35 Go | 3,5 Go | ≈ 15 jetons/s | ≈ 5,9 s | **4,3** (« lowkey » → « un peu ; discrètement ») | **4,7** | **15/15** | « il débrouille » | Conditions Gemma |
+| qwen3.5:4b (`think: false`) | 3,32 Go | 3,7 Go | ≈ 16 jetons/s | ≈ 3,1 s | 3,4 | 3,8 (« salty » expliqué par « jaloux ») | 15/15 | « lâchons un toast » | Apache 2.0 |
+| phi4-mini (3,8B) | 2,49 Go | 3,65 Go (1er essai) | ≈ 30 jetons/s | ≈ 1,8 s | 2,0 (une réponse vide ; « salty » → « salé ») | 4,0 | 9/15 | nombreuses (« faisons fondre la glace ») | MIT |
+
+Sur ces 5 mots, gemma3:4b traduit mieux que le 8B ; l'échantillon est trop petit pour confier
+la traduction à l'IA : elle reste celle du dictionnaire, gemma3:4b pouvant servir de secours
+pour un mot absent du dictionnaire.
 
 Conclusions qui guident la conception :
 
@@ -162,7 +177,7 @@ Mobile : **IA légère**. Desktop : **modèle moyen**.
 | Téléphone (6 Go de RAM et plus) — **retenu** | **gemma3:1b** (Q4, 0,81 Go) | Fonctionne avec les requêtes actuelles sans les modifier ; explications correctes (3,4/5) ; exercices bons ; le plus petit et le plus rapide | Licence « conditions Gemma » (pas Apache) : redistribution avec le texte des conditions et la politique d'usages interdits |
 | Téléphone, remplaçant éventuel | Gemma 4 E2B (format LiteRT-LM, Apache 2.0) ; Qwen3.5 0.8B (Apache 2.0, `think: false`) | Licence plus simple | Taille LiteRT de Gemma 4 E2B inconnue (4,6 Go en GGUF Ollama, trop lourd) ; non testés |
 | PC Windows — **retenu** | **llama3.1:8b** (Q4_K_M, 4,9 Go) | Le meilleur de l'essai (traduction 3,6/5, explication 4,0/5) ; c'est le modèle du service actuel, dont les requêtes sont déjà réglées | Licence Llama : mention « Built with Llama ». Demande 16 Go de RAM (5,6 Go mesurés en fonctionnement) ; sur ce PC, environ 11 jetons/s, soit une explication en 10 à 14 s ; sans carte graphique, nettement plus lent (non mesuré) |
-| PC de 8 à 16 Go (D16) — **recommandé** | **phi4-mini** (3,8B, licence MIT, 2,49 Go, 3,65 Go de RAM mesurés) | Meilleures explications de l'essai (4,2/5), exercices bons, ≈ 31 jetons/s sur ce PC ; licence la plus simple | **Traduction par le dictionnaire** (2,4/5, loin du 8B). Sur un PC de 8 Go, la marge est faible : IA proposée, pas imposée. gemma3:4b et qwen3.5:4b restent à essayer quand le disque le permettra |
+| PC de 8 à 16 Go (D16) — **retenu** (2 décembre) | **gemma3:4b** (Q4, 3,35 Go, 3,5 Go de RAM mesurés) | Le meilleur de l'essai du 2 décembre, devant le 8B : traduction 4,3/5, explication 4,7/5, exercices 15/15 ; ≈ 15 jetons/s sur ce PC ; même famille de licence que gemma3:1b (téléphone) | Licence « conditions Gemma » (texte des conditions et politique d'usages interdits à joindre). **Traduction par le dictionnaire** malgré tout (5 mots seulement). Sur un PC de 8 Go, la marge est faible : IA proposée, pas imposée. Remplaçants : qwen3.5:4b (Apache 2.0, plus rapide, explications moins justes) ; phi4-mini écarté (9/15 exercices valides, traduction 2,0/5) |
 
 ### 4.4 Budget
 
@@ -431,7 +446,7 @@ de Llama 3.1 dans un produit commercial.
 | D13 | Nom et éditeur décidés à l'**immatriculation de Legacy Corporation** (voir 15.1) |
 | D14 | **Une seule consultation juridique** pour tous les points (paroles, Deezer, LRCLIB, CC BY-SA, conditions Gemma, sorties de Llama, vente hors Play Store) |
 | D15 | Version **Windows après l'APK alpha** |
-| D16 | PC de 8 à 16 Go : IA avec un modèle intermédiaire ; **recommandé : phi4-mini** (section 4.3), traduction par le dictionnaire |
+| D16 | PC de 8 à 16 Go : IA avec un modèle intermédiaire ; **retenu le 2 décembre : gemma3:4b** (remplace phi4-mini, recommandé le 1er décembre ; tableau en section 2, choix en 4.3), traduction par le dictionnaire |
 
 ### 15.1 Le nom « Lyrics & Vocab » est-il déjà utilisé ? (constat, pas un avis juridique)
 
