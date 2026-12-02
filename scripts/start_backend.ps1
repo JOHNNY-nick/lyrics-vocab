@@ -46,6 +46,11 @@ function DemarrerPostgres {
     }
 }
 
+# Une seule instance : arrêter de la tâche ne ferme ni l'ancien script ni son backend, qui
+# garderait le port 8000 avec l'ancien code (scripts/instances.ps1).
+. "$PSScriptRoot/instances.ps1"
+Stop-AnciennesInstances -Journal { param($Message) Journal $Message } | Out-Null
+
 # Le backend attend lui-même la base pendant 60 s ; il est relancé une minute après un arrêt.
 Set-Location "$Racine/depot/backend"
 while ($true) {

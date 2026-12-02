@@ -226,6 +226,7 @@ cd backend; .venv/Scripts/Activate.ps1; pip install -r requirements.txt
 alembic upgrade head                                                          # 3. migrations
 cd ../app; flutter pub get; flutter build web --release                       # 4. PWA
 Stop-ScheduledTask "Lyrics Vocab Backend"; Start-ScheduledTask "Lyrics Vocab Backend"   # 5.
+Start-Sleep 20; (Get-Process -Id (Get-NetTCPConnection -LocalPort 8000 -State Listen).OwningProcess).StartTime   # 5 bis : heure de démarrage récente
 Invoke-RestMethod http://127.0.0.1:8000/api/health                            # 6. contrôle
 ```
 
