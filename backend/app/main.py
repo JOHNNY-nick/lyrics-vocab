@@ -217,7 +217,8 @@ def creer_app(
         app.state.pause = pause.Pause(
             parametres.pause_fichier,
             conteneur.ollama,
-            parametres.pause_processus,
+            # Ollama sur un autre PC : aucun programme à fermer ou relancer ici.
+            parametres.pause_processus and parametres.ollama_local,
             parametres.ollama_app,
         )
         await app.state.pause.appliquer_au_demarrage()

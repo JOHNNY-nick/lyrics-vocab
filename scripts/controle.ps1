@@ -21,11 +21,18 @@ function Port-Ouvert([int]$Port) {
 
 Etat "PostgreSQL" (Port-Ouvert 5432) "127.0.0.1:5432"
 
+# Ollama : sur ce PC ou sur un autre PC du tailnet (OLLAMA_URL du .env du backend).
+$UrlOllama = "http://127.0.0.1:11434"
+$Env = "$Racine/depot/backend/.env"
+if (Test-Path $Env) {
+    $Ligne = Get-Content $Env | Where-Object { $_ -match '^\s*OLLAMA_URL\s*=' } | Select-Object -Last 1
+    if ($Ligne) { $UrlOllama = ($Ligne -split '=', 2)[1].Trim().Trim('"').TrimEnd('/') }
+}
 try {
-    $Tags = Invoke-RestMethod "http://127.0.0.1:11434/api/tags" -TimeoutSec 3
+    $Tags = Invoke-RestMethod "$UrlOllama/api/tags" -TimeoutSec 3
     $Modeles = ($Tags.models | ForEach-Object { $_.name }) -join ", "
-    Etat "Ollama" $true $Modeles
-} catch { Etat "Ollama" $false "arrêté ou injoignable (facultatif)" }
+    Etat "Ollama" $true "$UrlOllama — $Modeles"
+} catch { Etat "Ollama" $false "$UrlOllama arrêté ou injoignable (facultatif)" }
 
 try {
     $Sante = Invoke-RestMethod "http://127.0.0.1:8000/api/health" -TimeoutSec 3

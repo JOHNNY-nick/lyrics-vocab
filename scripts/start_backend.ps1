@@ -21,9 +21,17 @@ function Journal([string]$Message) {
 
 # IA : seulement le moteur d'Ollama (ollama serve), sans fenêtre. L'application Ollama (icône
 # et fenêtre) n'est plus lancée : elle ouvrait sa fenêtre et un terminal à chaque démarrage.
-# Rien en mode pause (etat/pause.json) ni quand tout est coupé.
+# Rien en mode pause (etat/pause.json) ni quand tout est coupé, ni quand OLLAMA_URL (.env du
+# backend) désigne un autre PC du tailnet.
+function OllamaLocal {
+    $Env = "$Racine/depot/backend/.env"
+    $Ligne = if (Test-Path $Env) { Get-Content $Env | Where-Object { $_ -match '^\s*OLLAMA_URL\s*=' } | Select-Object -Last 1 }
+    if (-not $Ligne) { return $true }
+    $Hote = ([uri](($Ligne -split '=', 2)[1].Trim().Trim('"'))).Host
+    return $Hote -in @("127.0.0.1", "localhost", "[::1]", "::1")
+}
 function DemarrerOllama {
-    if ((Test-Path $Pause) -or -not (Test-Path $Ollama)) { return }
+    if ((Test-Path $Pause) -or -not (Test-Path $Ollama) -or -not (OllamaLocal)) { return }
     if (Get-Process ollama -ErrorAction SilentlyContinue) { return }
     Journal "démarrage de l'IA (ollama serve)"
     Start-Process -FilePath "conhost.exe" -WindowStyle Hidden -ArgumentList @("--headless", "`"$Ollama`"", "serve")

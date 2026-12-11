@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -121,6 +122,13 @@ class Parametres(BaseSettings):
     def en_developpement(self) -> bool:
         """Vrai en mode développement (CORS localhost autorisé, API-11)."""
         return self.mode.lower() in ("dev", "developpement", "development")
+
+    @property
+    def ollama_local(self) -> bool:
+        """Vrai quand Ollama tourne sur ce PC. Faux quand OLLAMA_URL désigne un autre PC du
+        tailnet : le mode pause décharge alors le modèle sans lancer ni fermer de programme."""
+        hote = urlsplit(self.ollama_url).hostname or ""
+        return hote in ("127.0.0.1", "localhost", "::1")
 
     def valeurs_secretes(self) -> list[str]:
         """Liste des valeurs secrètes renseignées, pour les filtrer des journaux."""

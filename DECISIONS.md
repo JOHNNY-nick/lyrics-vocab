@@ -288,6 +288,17 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Utilisateurs iPhone | Décision reportée (2 décembre) : la V0 est pour Android seulement et les amis sur iPhone n'ont pas d'autre accès que la PWA servie par le PC. **Aucun arrêt du service tant que cette décision n'est pas prise.** | Décision du porteur. |
 | APK sur le site | L'APK actuel (1.0.0+10) n'est pas publié sur le site de Legacy Corporation : il dépend du PC et du code d'invitation. L'endroit des releases de la V0 (dépôt public dédié, dépôt public actuel ou site) sera choisi à l'alpha. | Décision du porteur (2 décembre). |
 
+## IA sur un deuxième PC (2026-12-11)
+
+| Sujet | Décision | Raison |
+|---|---|---|
+| Emplacement | Ollama tourne sur un deuxième PC du même tailnet ; le backend, PostgreSQL et Tailscale Serve restent sur le PC principal. `OLLAMA_URL` = adresse Tailscale du deuxième PC. | Libérer la mémoire et la carte graphique du PC principal. |
+| Modèle | `gemma3-texte:4b` : gemma3:4b sans la partie vision, contexte de 2048 jetons (2,57 Go chargé). `llama3.1:8b` (5,6 Go) et gemma3:4b complet ont été tués par manque de mémoire sur le deuxième PC (7,1 Go, Intel HD 5500 inutilisée, 2 cœurs). gemma3:4b est le meilleur de l'essai D16 (traduction 4,3, explication 4,7). | Mesuré le 11 décembre : explication réelle en 15 à 26 s, environ 4 jetons/s. |
+| Délais | `IA_TIMEOUT_S=120` et `ENRICHISSEMENT_PARALLELE=1` dans le `.env`. | Exemples jusqu'à 220 jetons, soit environ 55 s de génération plus la lecture de la requête ; avec 2 cœurs, deux demandes simultanées s'attendraient l'une l'autre et dépasseraient le délai. |
+| Sécurité | Le deuxième PC est sous Ubuntu. Ollama (service systemd) n'écoute que sur l'adresse Tailscale de ce PC (`OLLAMA_HOST=<ip>:11434`, surcharge `ollama.service.d/lyrics-vocab.conf`) : rien sur le réseau local ni sur Internet. Si ufw est actif, le port 11434 n'est ouvert qu'à l'adresse Tailscale du PC du backend ; sinon, il reste joignable par les appareils du tailnet. Exception assumée à SEC-01 pour ce seul port. | Le service redémarre toutes les 5 s tant que Tailscale n'a pas son adresse au démarrage. ufw n'est pas activé par le script, pour ne pas couper SSH. |
+| Installation | `sudo bash scripts/installer_ia_distante.sh <ip-tailscale-du-backend> --sans-veille` sur le deuxième PC. | Une seule commande, reproductible. |
+| Mode pause | Si `OLLAMA_URL` n'est pas local, la pause décharge le modèle à distance (`keep_alive: 0`) sans fermer ni relancer de programme ; `start_backend.ps1` ne lance plus Ollama ; `controle.ps1` interroge `OLLAMA_URL`. « Tout couper » ne touche pas au deuxième PC. | Le backend ne pilote pas les programmes d'une autre machine. |
+
 ## Points connus à reprendre
 
 - **Test chronométré instable** (noté le 2026-12-01) : `backend/app/tests/test_base.py::test_volumetrie_revisions_du_jour` exige que chaque mesure reste sous 0,05 s. Dans la suite complète, la première mesure (à froid) a atteint 0,10 s une fois ; le test passe relancé seul. Pistes : mesure d'échauffement écartée, ou médiane au lieu du maximum. Non modifié pour l'instant.
