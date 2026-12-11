@@ -1,0 +1,15 @@
+# Préparation en lot des contenus de la version autonome (dépôt lyrics-vocab-autonome), la
+# nuit (23 h–7 h). Sur ce PC (8 Go), le modèle du service (gemma3-texte:4b) remplace le 8B ;
+# Ollama ne garde qu'un modèle en mémoire (OLLAMA_MAX_LOADED_MODELS=1).
+[Unit]
+Description=Lyrics & Vocab : préparation nocturne des contenus (version autonome)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/lyrics-vocab/autonome/outils
+Environment=LV_MODELE_SERVICE=gemma3-texte:4b
+Environment=LV_MODELE_3B=llama3.2:3b
+ExecStart=/srv/lyrics-vocab/depot/backend/.venv/bin/python -m lv_outils.preparer --contenus ../donnees/contenus-v0.sqlite --journal-service /srv/lyrics-vocab/logs/backend.jsonl
+StandardOutput=append:/srv/lyrics-vocab/autonome/donnees/preparation.log
+StandardError=append:/srv/lyrics-vocab/autonome/donnees/preparation.log
+Nice=10

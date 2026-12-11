@@ -1,0 +1,6 @@
+[Unit]
+Description=Lyrics & Vocab : sauvegarde quotidienne des bases
+
+[Service]
+Type=oneshot
+ExecStart=/srv/lyrics-vocab/depot/scripts/linux/sauvegarde.sh

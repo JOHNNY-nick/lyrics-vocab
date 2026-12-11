@@ -299,6 +299,19 @@ Constat lors de la relance du 2026-11-04 (journaux) : la version web affichait �
 | Installation | `sudo bash scripts/installer_ia_distante.sh <ip-tailscale-du-backend> --sans-veille` sur le deuxième PC. | Une seule commande, reproductible. |
 | Mode pause | Si `OLLAMA_URL` n'est pas local, la pause décharge le modèle à distance (`keep_alive: 0`) sans fermer ni relancer de programme ; `start_backend.ps1` ne lance plus Ollama ; `controle.ps1` interroge `OLLAMA_URL`. « Tout couper » ne touche pas au deuxième PC. | Le backend ne pilote pas les programmes d'une autre machine. |
 
+## Backend sur le PC Ubuntu (2026-12-11)
+
+| Sujet | Décision | Raison |
+|---|---|---|
+| Emplacement | Tout le service quitte le PC Windows pour le PC Ubuntu : backend, PostgreSQL 18, Ollama (local, `127.0.0.1`), tunnel, sauvegarde, préparation nocturne de la version autonome. Racine `/srv/lyrics-vocab`. | Libérer le PC Windows. |
+| Adresse | Le PC Ubuntu prend dans Tailscale le nom de l'ancien PC (`tailscale set --hostname`), l'adresse ne change pas ; le PC Windows est renommé. Les amis passant par Tailscale doivent accepter un nouveau partage (le partage porte sur une machine). | Aucune adresse à changer dans les téléphones ni dans `adresse.json`. |
+| Démarrage | Services systemd de l'utilisateur (`scripts/linux/*.service`, `*.timer`), lancés au démarrage (`loginctl enable-linger`) ; seul `installer_root.sh` demande sudo. | Gestion sans mot de passe administrateur. |
+| Base | Connexion par socket Unix avec le compte Linux (`DATABASE_URL=postgresql+psycopg://<compte>@/lyrics_vocab?host=/var/run/postgresql`), rôle avec CREATEDB pour les bases des amis. | Aucun mot de passe de base à garder. |
+| Fonctions Windows | `PAUSE_PROCESSUS=false` (la pause décharge seulement le modèle ; « Tout couper » indisponible), `NOTIFICATIONS_PC=false`. | Elles pilotent des programmes Windows. |
+| Préparation | `LV_MODELE_SERVICE=gemma3-texte:4b` remplace le 8B (trop gros pour 7 Go) ; `LV_MODELE_3B=llama3.2:3b` ; `OLLAMA_MAX_LOADED_MODELS=1`. | Mémoire du PC. |
+| Tunnel | État de Funnel lu par `tailscale funnel status --json` (`AllowFunnel`). | Le texte de la commande diffère entre versions de Tailscale. |
+| Retour en arrière | Tâches Windows désactivées (non supprimées), `C:\lyrics-vocab` conservé, sauvegardes finales `*_bascule.dump`. | Retour possible en quelques minutes. |
+
 ## Points connus à reprendre
 
 - **Test chronométré instable** (noté le 2026-12-01) : `backend/app/tests/test_base.py::test_volumetrie_revisions_du_jour` exige que chaque mesure reste sous 0,05 s. Dans la suite complète, la première mesure (à froid) a atteint 0,10 s une fois ; le test passe relancé seul. Pistes : mesure d'échauffement écartée, ou médiane au lieu du maximum. Non modifié pour l'instant.

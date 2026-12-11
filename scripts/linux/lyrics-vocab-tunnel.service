@@ -1,0 +1,11 @@
+[Unit]
+Description=Lyrics & Vocab : accès Internet (Funnel, tunnel Cloudflare en secours)
+After=network-online.target lyrics-vocab-backend.service
+
+[Service]
+ExecStart=/srv/lyrics-vocab/depot/scripts/linux/tunnel.sh
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=default.target

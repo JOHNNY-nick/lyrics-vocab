@@ -1,0 +1,9 @@
+[Unit]
+Description=Lyrics & Vocab : préparation nocturne à 23:00
+
+[Timer]
+OnCalendar=*-*-* 23:00:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

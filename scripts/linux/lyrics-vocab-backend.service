@@ -1,0 +1,18 @@
+# Backend Lyrics & Vocab (ports 8000 et 8001 sur 127.0.0.1 ; Tailscale Funnel expose 8001).
+# Service de l'utilisateur : ~/.config/systemd/user/, lancé au démarrage grâce à
+# « loginctl enable-linger » (installer_root.sh). Le backend attend lui-même la base 60 s.
+[Unit]
+Description=Lyrics & Vocab : backend
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/lyrics-vocab/depot/backend
+ExecStart=/srv/lyrics-vocab/depot/backend/.venv/bin/python -m app.serveur
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=append:/srv/lyrics-vocab/logs/uvicorn.log
+StandardError=append:/srv/lyrics-vocab/logs/uvicorn.log
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
